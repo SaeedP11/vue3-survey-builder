@@ -9,16 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Result Templates**: Allow customizable score point bounds for status tiers.
+- **Result Templates**: Allow customizable score point bounds for status tiers (`tierBounds`).
 - **Designer**: Automatically open on the designer tab and select the first question upon JSON form load.
 
 ## [3.15.0] - 2026-11-16
 
 ### Added
 
-- **Chat Survey Mode**: Implement modular chat mode architecture with adaptive shells and polymorphic question inputs.
+- **Chat Survey Mode**: Implement modular chat mode architecture with adaptive shells (`SurveyChat`, `SurveyChatInline`, `SurveyChatModal`, `SurveyChatWidget`, and `useSurveyChat`) and polymorphic question inputs.
 - **Persian Datetime**: Add Jalali/Persian datetime picker for survey questions and designer toolbox.
-- **Serialization**: Register survey `mode` and `chatConfig` serializer properties.
+- **Serialization**: Register survey `mode` (`"simple"` | `"chat"`) and `chatConfig` serializer properties.
 - **Playground**: Add 10 diverse domain example forms and interactive showcase test forms.
 
 ### Fixed
@@ -43,7 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **External Variables**: Support external variables in `FormBuilder` preview and condition suggestions.
+- **External Variables**: Support external variables in `FormBuilder` preview and condition suggestions via `:variables`.
 - **Conditional Logic**: Support conditions on external variables and props for result actions and blocks.
 
 ## [3.10.0] - 2026-11-08
@@ -63,3 +63,102 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Performance
 
 - **Bundle Size**: Lazy load Lucide icons in the icon picker to reduce overall package bundle size.
+
+## [3.9.0] - 2026-11-07
+
+### Added
+
+- **Result Templates**: Configurable icon picker (`provideIconPicker`), hero icon for result templates, optional brand header, and per-block styling.
+- **Theming**: Result HTML blocks follow host font and color mode.
+
+## [3.8.0] - 2026-11-02
+
+### Added
+
+- **Result Templates**: Support `{$<score variable>}` status labels in template text, metrics block for survey answers, and per-status notes and colors.
+
+### Fixed
+
+- **Result Preview**: Close result page when editing survey schema triggers a preview rebuild.
+
+## [3.7.1] - 2026-11-01
+
+### Refactored
+
+- **Result Templates**: Remove hideable section controls in favor of block-based layout.
+
+## [3.7.0] - 2026-11-01
+
+### Added
+
+- **Runtime Entry**: Export `RenderResult` and `SurveyResult` components for standalone runtime result rendering without designer dependencies.
+
+## [3.6.1] - 2026-10-19
+
+### Fixed
+
+- **Result Editor**: Prevent tab strip scrollbars in host applications with aggressive scrollbar styles.
+
+## [3.6.0] - 2026-10-19
+
+### Added
+
+- **Result Actions**: Result page action buttons can be conditioned on status tiers or score ranges.
+
+## [3.5.0] - 2026-10-18
+
+### Added
+
+- **Result Editor**: Organize template settings into structured editor tabs.
+
+## [3.4.2] - 2026-10-17
+
+### Fixed
+
+- **Result Editor**: Improve accessibility and responsive dialog styling.
+
+## [3.4.1] - 2026-10-17
+
+### Fixed
+
+- **Status Labels**: New result templates initialize with clean, non-defaulted status labels.
+- **Typography**: Form builder components inherit host application typography.
+
+## [3.4.0] - 2026-10-13
+
+### Added
+
+- **Runtime Entry**: Dedicated `vue3-survey-builder/runtime` entry point excluding `survey-creator-core` (~450 KB reduction).
+- **Result Templates**: Drag-and-drop layout builder, HTML blocks, actions, and custom image placements.
+
+## [3.3.0] - 2026-10-11
+
+### Added
+
+- **Charts**: Built-in `chart` question supporting bar, horizontal bar, line, and donut chart visualizations based on live survey expressions.
+
+### Fixed
+
+- **JSON Editor**: Automatically apply schema changes without needing to switch tabs.
+
+## [3.2.0] - 2026-10-10
+
+### Added
+
+- **RTL Support**: Designer text direction dynamically matches active vue-i18n locale (`fa`/`en`).
+
+### Fixed
+
+- **Buttons**: Explicitly mark all internal buttons with `type="button"`.
+
+## [3.1.0] - 2026-10-08
+
+### Added
+
+- **JSON Editor Tab**: Syntax-highlighted and formatted JSON editor tab directly in FormBuilder.
+
+## [3.0.0] - 2026-09-29
+
+### Added
+
+- Initial major release as `vue3-survey-builder`: Visual form designer powered by SurveyJS Creator, AI assistant prompt provider, custom async dropdown questions, and bilingual English/Persian support.

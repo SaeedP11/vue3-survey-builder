@@ -11,13 +11,15 @@
 ## ✨ Features
 
 - 🎨 **Visual drag-and-drop form designer** powered by SurveyJS Creator
+- 💬 **Conversational Chat Survey** — interactive chat mode with `ChatSurvey`, `SurveyChat`, inline, modal, and widget container shells
 - 🤖 **AI-driven form generation** — describe your form in natural language; your app calls the model and returns the JSON schema
+- 📅 **Persian / Gregorian DateTime Picker** — native Jalali date and time picker integrated into questions and designer toolbox
 - 🧾 **Highlighted JSON editor** — the designer's JSON Editor tab colours the JSON and formats it (toolbar button or Shift+Alt+F)
 - 📈 **Chart question** — a built-in, display-only bar, line or donut chart of the answers, live as the form is filled
-- 📊 **Result templates** — a score card for completed surveys, configured and previewed in the designer
+- 📊 **Result templates** — a score card for completed surveys, customizable status tier bounds, and runtime `RenderResult` component
 - 🔌 **Custom question types and logic** — async dropdowns, designer-only pickers, custom Conditional Logic triggers
 - 🌗 **Dark & Light themes**, following the `dark` class on `<html>`
-- 🌐 **Bilingual support** — Persian (Farsi) & English
+- 🌐 **Bilingual support** — Persian (Farsi) & English with complete RTL handling
 - 🖼️ **Icon Picker** — a Lucide icon for the survey logo, picked from the survey header
 - 📦 **Dual build output** — ESM (`.mjs`) + UMD (`.umd.js`) + TypeScript declarations
 
@@ -83,13 +85,23 @@ provideAiAssistantConfig({
 </script>
 
 <template>
-  <FormBuilder v-model:json="json" />
+  <FormBuilder
+    v-model:json="json"
+    :variables="{ role: 'doctor', isDoctor: true }"
+  />
 </template>
 ```
 
 `v-model:json` receives the survey JSON on every autosave, and setting it
-loads a new schema into the designer. `SurveySchemaPrompt` is a few-shot
-prompt that makes a model answer in the `[JSON]…[/JSON]` format above.
+loads a new schema into the designer (automatically activating the designer
+tab and selecting the first question).
+
+#### External variables (`variables`)
+
+Pass a dictionary of contextual variables (`:variables="{ role: 'doctor' }"`)
+to `FormBuilder`. In the **Preview** tab and in the **Result Template Editor**,
+conditions and calculated expressions (such as `{role} = 'doctor'`) evaluate
+against these external variables alongside question answers.
 
 #### Text direction
 
@@ -200,7 +212,41 @@ const { messages, activeQuestion, isTyping, submitAnswer, editAnswer } = useSurv
 });
 ```
 
-All standard question types (`radiogroup`, `checkbox`, `rating`, `dropdown`, `text`, `comment`, `file`, `signaturepad`, `matrix`, `ranking`, `imagepicker`) and builder widgets (`chartquestion`, gauges, thermometers) are supported.
+All standard question types (`radiogroup`, `checkbox`, `rating`, `dropdown`, `text`, `comment`, `file`, `signaturepad`, `matrix`, `ranking`, `imagepicker`) and builder widgets (`chartquestion`, gauges, thermometers) are supported. Custom question types can be registered into `chatQuestionRegistry`.
+
+#### 5. Survey Presentation Mode
+
+Surveys can declare presentation mode directly in the schema using the top-level `mode` property:
+- `"simple"`: Standard SurveyJS questionnaire view.
+- `"chat"`: Conversational interactive view.
+
+---
+
+## 📅 Persian & Gregorian DateTime Picker
+
+The library bundles a bilingual date and time picker supporting both **Jalali (Persian)** and **Gregorian (ISO)** calendars.
+
+- Automatically enhances text questions with `inputType: "date"`, `"datetime-local"`, or `"time"`.
+- Adds dedicated **Persian Date**, **Persian Date & Time**, and **Time** toolbox items to the form designer.
+- Configurable `dateFormat` property per question (`"jalali"` or `"gregorian"`).
+- Standalone `<PersianDateTimePicker>` component is exported for custom workflows in both main and runtime entries:
+
+```vue
+<script setup lang="ts">
+import { ref } from "vue";
+import { PersianDateTimePicker } from "vue3-survey-builder";
+
+const selectedDate = ref("1403/08/25");
+</script>
+
+<template>
+  <PersianDateTimePicker
+    v-model="selectedDate"
+    mode="date"
+    calendar="jalali"
+  />
+</template>
+```
 
 #### Without the designer: `vue3-survey-builder/runtime`
 
@@ -650,11 +696,12 @@ in the survey JSON under `resultTemplate` (a hidden survey property):
 | `score` | Name of the question or calculated value that holds the score |
 | `min`, `max` | Score range |
 | `statusLabels` | Tier labels shared by every display; the range is split into this many tiers |
+| `tierBounds` | Optional custom `{ min, max }` score point boundaries for each status tier |
 | `tableRows` | Rows for the `table` display: `metric`, `value` (a variable name or a number), `min`, `max`, `unit` |
 | Brand and copy | `logoSrc`, `brandName`, `brandTagline`, `categoryChip`, `title`, `subtitle`, `description`, `noteText` |
 | `images` | `{ id, src, alt?, caption?, placement?, fit?, tier? }[]`: see below |
-| `actions` | `{ id, label, type, variant?, icon?, url?, newTab? }[]`: the page's buttons, see below |
-| `layout` | `{ id, type, placement?, html?, hidden?, tier?, style? }[]`: the page's blocks, top to bottom, see below |
+| `actions` | `{ id, label, type, variant?, icon?, url?, newTab?, condition?, minScore?, maxScore?, tier? }[]`: the page's buttons, see below |
+| `layout` | `{ id, type, placement?, html?, hidden?, tier?, condition?, style? }[]`: the page's blocks, top to bottom, see below |
 | `appearance` | `{ maxWidth?, radius?, gap?, showHeader?, chipBackground?, chipColor?, showHeroIcon?, heroIconColor?, metricsMinWidth?, buttonShape? }`: the page-wide look, see below |
 
 **Images.** `placement` is `banner` (full width under the header),
@@ -733,9 +780,26 @@ When a survey is completed in the designer's **Preview** tab, the template
 is rendered over the preview with the score read from the answers. Saving a
 survey without a template shows a one-time reminder.
 
-The template is only rendered inside `FormBuilder` for now: the default
-template component reads the creator's theme, so it cannot yet be shown to
-respondents outside the designer.
+### Standalone Result Rendering (`RenderResult` & `SurveyResult`)
+
+You can render survey result templates outside the designer in your production applications (available in both `vue3-survey-builder` and `vue3-survey-builder/runtime`):
+
+```vue
+<script setup lang="ts">
+import { RenderResult } from "vue3-survey-builder/runtime";
+
+const resultTemplate = surveyJson.resultTemplate;
+const surveyAnswers = { score: 85, age: 34 };
+</script>
+
+<template>
+  <RenderResult
+    :templateProps="resultTemplate"
+    :result="surveyAnswers"
+    @action="(btn) => handleAction(btn)"
+  />
+</template>
+```
 
 To use your own template component and editor, provide them from an
 ancestor of `FormBuilder`:
