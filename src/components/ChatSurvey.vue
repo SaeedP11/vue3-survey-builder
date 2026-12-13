@@ -11,6 +11,7 @@ import PersianDateTimePicker from "./PersianDateTimePicker.vue";
 import RenderResult from "./RenderResult.vue";
 import {
   AlertCircle,
+  ArrowRight,
   Bot,
   Check,
   ChevronRight,
@@ -104,7 +105,8 @@ function isQuestionVisible(q: any): boolean {
 export interface ChatMessage {
   id: string;
   sender: "bot" | "user";
-  type: "question" | "answer" | "html" | "completion";
+  type: "question" | "answer" | "html" | "completion" | "greeting";
+  text?: string;
   question?: any;
   questionName?: string;
   displayValue?: string;
@@ -116,6 +118,8 @@ export interface ChatMessage {
 const messages = ref<ChatMessage[]>([]);
 const activeQuestion = ref<any>(null);
 const isTyping = ref(false);
+// Set (to the label, "" for the default) while the start button holds the first question
+const startLabel = ref<string | null>(null);
 const isCompleted = ref(false);
 
 // Local inputs for current active question
@@ -167,7 +171,33 @@ function initSurvey() {
   isCompleted.value = false;
   activeQuestion.value = null;
   currentError.value = null;
+  startLabel.value = null;
 
+  // The survey's own greeting (`chatConfig.greeting`); `startButton` holds the first question until tapped
+  const chatConfig = (
+    survey.value as { chatConfig?: { greeting?: string; startButton?: boolean | string } | null }
+  ).chatConfig;
+  const greeting = chatConfig?.greeting;
+  if (greeting) {
+    messages.value.push({
+      id: `bot-greeting-${Date.now()}`,
+      sender: "bot",
+      type: "greeting",
+      text: greeting,
+      timestamp: new Date(),
+    });
+    if (chatConfig?.startButton) {
+      const label = chatConfig.startButton;
+      startLabel.value = typeof label === "string" ? label : "";
+      scrollToBottom();
+      return;
+    }
+  }
+  beginSurvey();
+}
+
+function beginSurvey() {
+  startLabel.value = null;
   const firstQ = visibleQuestions.value[0];
   if (firstQ) {
     setActiveQuestion(firstQ);
@@ -669,6 +699,22 @@ const composerPlaceholder = computed(() => {
             </div>
           </div>
 
+          <!-- Greeting -->
+          <div v-else-if="msg.type === 'greeting'" class="flex items-start gap-2.5 sm:gap-3">
+            <div
+              class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-fb-accent/15 text-fb-accent mt-0.5 overflow-hidden"
+            >
+              <span v-if="botAvatar" class="text-sm leading-none select-none">{{ botAvatar }}</span>
+              <Bot v-else class="h-4.5 w-4.5" />
+            </div>
+            <div
+              class="flex-1 min-w-0 rounded-2xl rounded-ts-xs border border-fb-border bg-fb-surface-muted p-3.5 sm:p-4 shadow-xs text-sm sm:text-base text-fb-fg break-words"
+              dir="auto"
+            >
+              {{ msg.text }}
+            </div>
+          </div>
+
           <!-- Completion Card -->
           <div
             v-else-if="msg.type === 'completion'"
@@ -770,6 +816,20 @@ const composerPlaceholder = computed(() => {
         </div>
       </div>
     </main>
+
+    <!-- Start button: after the greeting when chatConfig.startButton is set -->
+    <footer v-if="startLabel !== null && !isCompleted" class="shrink-0 border-t border-fb-border bg-fb-surface">
+      <div class="mx-auto max-w-2xl px-3 sm:px-6 py-3">
+        <button
+          type="button"
+          class="mx-auto flex w-full min-h-12 items-center justify-center gap-2 rounded-2xl bg-fb-accent px-6 text-sm sm:text-base font-semibold text-fb-accent-on shadow-md transition hover:opacity-90 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fb-accent"
+          @click="beginSurvey"
+        >
+          <span dir="auto">{{ startLabel || t("start") }}</span>
+          <ArrowRight class="h-4.5 w-4.5 rtl:rotate-180" />
+        </button>
+      </div>
+    </footer>
 
     <!-- Footer: the active question's options tray above the composer -->
     <footer
