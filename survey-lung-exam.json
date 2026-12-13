@@ -1,0 +1,208 @@
+{
+  "title": "معاینه بالینی تنفسی",
+  "locale": "fa",
+  "showCompletedPage": false,
+  "chatConfig": {
+    "greeting": "سلام! 👋 در چند مرحله، یافته‌های معاینه بالینی تنفسی را ثبت می‌کنیم و مسیر ارزیابی را مشخص می‌کنیم.",
+    "startButton": "شروع"
+  },
+  "pages": [
+    {
+      "name": "page1",
+      "title": "صفحه اول",
+      "elements": [
+        {
+          "type": "radiogroup",
+          "name": "abnormal_lung_sound",
+          "title": "صدای غیرطبیعی ریه",
+          "isRequired": true,
+          "choices": [
+            {
+              "value": "yes",
+              "text": "دارد"
+            },
+            {
+              "value": "no",
+              "text": "ندارد"
+            }
+          ]
+        },
+        {
+          "type": "radiogroup",
+          "name": "prolonged_expiration",
+          "title": "بازدم طولانی",
+          "isRequired": true,
+          "choices": [
+            {
+              "value": "yes",
+              "text": "دارد"
+            },
+            {
+              "value": "no",
+              "text": "ندارد"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "page2",
+      "title": "صفحه دوم",
+      "elements": [
+        {
+          "type": "radiogroup",
+          "name": "cyanosis",
+          "title": "سیانوز",
+          "isRequired": true,
+          "choices": [
+            {
+              "value": "yes",
+              "text": "دارد"
+            },
+            {
+              "value": "no",
+              "text": "ندارد"
+            }
+          ]
+        },
+        {
+          "type": "radiogroup",
+          "name": "clubbing",
+          "title": "کلابینگ",
+          "isRequired": true,
+          "choices": [
+            {
+              "value": "yes",
+              "text": "دارد"
+            },
+            {
+              "value": "no",
+              "text": "ندارد"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "page3",
+      "title": "صفحه سوم",
+      "elements": [
+        {
+          "type": "radiogroup",
+          "name": "malnutrition_signs",
+          "title": "علائم سوءتغذیه",
+          "isRequired": true,
+          "choices": [
+            {
+              "value": "yes",
+              "text": "دارد"
+            },
+            {
+              "value": "no",
+              "text": "ندارد"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "page4",
+      "title": "صفحه چهارم",
+      "elements": [
+        {
+          "type": "radiogroup",
+          "name": "pathway_selection",
+          "title": "انتخاب مسیر بر اساس شرح حال و معاینه",
+          "isRequired": true,
+          "choices": [
+            {
+              "value": "no_copd_suspicion",
+              "text": "عدم شک به COPD"
+            },
+            {
+              "value": "differential_diagnosis",
+              "text": "شک به تشخیص افتراقی"
+            },
+            {
+              "value": "copd_suspicion",
+              "text": "شک به COPD"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "calculatedValues": [
+    {
+      "name": "pathway_result",
+      "expression": "iif({pathway_selection} = 'no_copd_suspicion', 0, iif({pathway_selection} = 'differential_diagnosis', 1, 2))",
+      "includeIntoResult": true
+    }
+  ],
+  "resultTemplate": {
+    "score": "pathway_result",
+    "min": 0,
+    "max": 2,
+    "scoreDisplay": "pills",
+    "title": "مسیر ارزیابی مشخص شد",
+    "subtitle": "معاینه بالینی تنفسی",
+    "description": "مسیر انتخاب‌شده: «{$pathway_result}»",
+    "statusLabels": [
+      "عدم شک به COPD",
+      "شک به تشخیص افتراقی",
+      "شک به COPD"
+    ],
+    "tierColors": [
+      "#16a34a",
+      "#f59e0b",
+      "#ef4444"
+    ],
+    "noteText": "",
+    "layout": [
+      {
+        "id": "hero",
+        "type": "hero"
+      },
+      {
+        "id": "actions",
+        "type": "actions"
+      }
+    ],
+    "actions": [
+      {
+        "id": "education",
+        "type": "link",
+        "url": "/education",
+        "variant": "primary",
+        "icon": "arrow",
+        "label": "آموزش",
+        "tier": 0
+      },
+      {
+        "id": "referral",
+        "type": "link",
+        "url": "/referral",
+        "variant": "primary",
+        "icon": "arrow",
+        "label": "ارجاع",
+        "tier": 1
+      },
+      {
+        "id": "register_diagnosis",
+        "type": "custom",
+        "variant": "secondary",
+        "icon": "none",
+        "label": "ثبت تشخیص",
+        "tier": 1
+      },
+      {
+        "id": "spirometry_assessment",
+        "type": "custom",
+        "variant": "primary",
+        "icon": "arrow",
+        "label": "انجام ارزیابی اسپیرومتری",
+        "tier": 2
+      }
+    ]
+  }
+}
