@@ -23,7 +23,14 @@ function toggle(val: unknown) {
   const index = selected.value.indexOf(val);
   if (index > -1) {
     selected.value.splice(index, 1);
+    return;
+  }
+  // The "none" item excludes every other choice, and any other choice clears it
+  const none = props.question.showNoneItem ? props.question.noneItem?.value : undefined;
+  if (none !== undefined && val === none) {
+    selected.value.splice(0, selected.value.length, val);
   } else {
+    if (none !== undefined) selected.value = selected.value.filter((v) => v !== none);
     selected.value.push(val);
   }
 }

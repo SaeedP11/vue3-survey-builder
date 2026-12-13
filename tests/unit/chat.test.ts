@@ -4,7 +4,9 @@ import { Model } from "survey-core";
 import { createTestI18n, flush } from "./helpers";
 import { useSurveyChat } from "../../src/composables/useSurveyChat";
 import { chatQuestionRegistry, ChatQuestionRegistry } from "../../src/components/chat/registry";
+import "../../src/utils/surveyProperties";
 import "../../src/components/chat/registerBuiltInQuestions";
+import ChatInputCheckbox from "../../src/components/chat/questions/ChatInputCheckbox.vue";
 import SurveyChat from "../../src/components/chat/SurveyChat.vue";
 import SurveyChatWidget from "../../src/components/chat/SurveyChatWidget.vue";
 import SurveyChatModal from "../../src/components/chat/SurveyChatModal.vue";
@@ -73,6 +75,71 @@ describe("useSurveyChat composable", () => {
     expect(chat.messages.value[1].sender).toBe("bot");
     expect(chat.messages.value[1].questionName).toBe("customerName");
     expect(chat.activeQuestion.value?.name).toBe("customerName");
+  });
+
+  test("the survey's chatConfig.greeting wins over the persona greeting", async () => {
+    const model = new Model({ ...sampleSurveyJson, chatConfig: { greeting: "Hi from the survey" } });
+    const chat = useSurveyChat(model, {
+      persona: { greeting: "Hello, welcome!", typingSpeedMs: 0 },
+    });
+
+    chat.start();
+    await flush();
+
+    expect(chat.messages.value[0].text).toBe("Hi from the survey");
+    expect(chat.activeQuestion.value?.name).toBe("customerName");
+  });
+
+  test("showCompletedPage: false leaves out the closing bot message", async () => {
+    const answerAll = async (json: object) => {
+      const chat = useSurveyChat(new Model(json), { persona: { typingSpeedMs: 0 } });
+      chat.start();
+      await flush();
+      await chat.submitAnswer(chat.activeQuestion.value!, "Alice");
+      await flush();
+      await chat.submitAnswer(chat.activeQuestion.value!, "good");
+      await flush();
+      await chat.submitAnswer(chat.activeQuestion.value!, 5);
+      await flush();
+      return chat;
+    };
+
+    const shown = await answerAll({ ...sampleSurveyJson, completedHtml: "Thanks!" });
+    expect(shown.messages.value.at(-1)?.text).toBe("Thanks!");
+
+    const hidden = await answerAll({ ...sampleSurveyJson, completedHtml: "Thanks!", showCompletedPage: false });
+    expect(hidden.isCompleted.value).toBe(true);
+    expect(hidden.messages.value.some((m) => m.text === "Thanks!")).toBe(false);
+  });
+
+  test("a checkbox answer shows the choice texts, and a dash when empty", async () => {
+    const json = {
+      pages: [
+        {
+          name: "p",
+          elements: [
+            {
+              type: "checkbox",
+              name: "risks",
+              choices: [
+                { value: "family_history", text: "Family history" },
+                { value: "smoking", text: "Smoking" },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const answer = async (value: string[]) => {
+      const chat = useSurveyChat(new Model(json), { persona: { typingSpeedMs: 0 } });
+      chat.start();
+      await flush();
+      await chat.submitAnswer(chat.activeQuestion.value!, value);
+      return chat.messages.value.find((m) => m.sender === "user")?.renderedDisplayValue;
+    };
+
+    expect(await answer(["family_history", "smoking"])).toBe("Family history, Smoking");
+    expect(await answer([])).toBe("—");
   });
 
   test("validates required questions and rejects empty answers", async () => {
@@ -189,6 +256,32 @@ describe("chatQuestionRegistry", () => {
 
     const q = { getType: () => "mycustomtype", displayValue: "" } as any;
     expect(registry.formatValue("123", q)).toBe("custom: 123");
+  });
+
+  test("the checkbox's none item excludes the other choices", async () => {
+    const model = new Model({
+      elements: [
+        { type: "checkbox", name: "c", choices: ["a", "b"], showNoneItem: true, noneText: "None" },
+      ],
+    });
+    const wrapper = mount(ChatInputCheckbox, {
+      props: { question: model.getQuestionByName("c") as any },
+      global: { plugins: [createTestI18n()] },
+    });
+    const pick = async (text: string) => {
+      await wrapper.findAll("button").find((b) => b.text().includes(text))!.trigger("click");
+    };
+    const confirm = async () => {
+      await wrapper.findAll("button").at(-1)!.trigger("click");
+      return wrapper.emitted("submit")!.at(-1)![0];
+    };
+
+    await pick("a");
+    await pick("b");
+    await pick("None");
+    expect(await confirm()).toEqual(["none"]);
+    await pick("a");
+    expect(await confirm()).toEqual(["a"]);
   });
 
   test("has built-in types registered in global registry", () => {

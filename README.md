@@ -136,6 +136,8 @@ its own; an English one takes the page's direction.
 
 Run any survey schema as a mobile-responsive, conversational chat flow. Available in both full and runtime builds.
 
+The bot opens with a greeting: set it for one survey in its JSON (`"chatConfig": { "greeting": "..." }`), which wins over the `persona.greeting` the host passes.
+
 #### 1. Embedded / Inline Chat Form
 
 Embed directly inside a support page, contact card, or article:

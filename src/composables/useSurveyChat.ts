@@ -204,7 +204,8 @@ export function useSurveyChat(
     }
 
     const completedText = surveyModel.value.completedHtml;
-    if (completedText) {
+    // `showCompletedPage: false` drops the closing message here as it does on SurveyJS's completed page
+    if (completedText && surveyModel.value.showCompletedPage) {
       pushBotMessage(completedText);
     }
   }
@@ -215,8 +216,12 @@ export function useSurveyChat(
     activeQuestion.value = null;
     errorMessage.value = null;
 
-    if (options.persona?.greeting) {
-      pushBotMessage(options.persona.greeting).then(() => {
+    // The survey's own greeting (`chatConfig.greeting` in its JSON) wins over the host's persona
+    const greeting =
+      (surveyModel.value as { chatConfig?: { greeting?: string } | null }).chatConfig?.greeting ||
+      options.persona?.greeting;
+    if (greeting) {
+      pushBotMessage(greeting).then(() => {
         advanceToNextQuestion();
       });
     } else {

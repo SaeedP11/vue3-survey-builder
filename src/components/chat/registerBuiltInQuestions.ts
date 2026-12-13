@@ -1,3 +1,4 @@
+import type { Question } from "survey-core";
 import { chatQuestionRegistry } from "./registry";
 import ChatInputRadio from "./questions/ChatInputRadio.vue";
 import ChatInputCheckbox from "./questions/ChatInputCheckbox.vue";
@@ -10,6 +11,14 @@ import ChatInputMatrix from "./questions/ChatInputMatrix.vue";
 import ChatInputRanking from "./questions/ChatInputRanking.vue";
 import ChatInputImagePicker from "./questions/ChatInputImagePicker.vue";
 import ChatWidgetAdapter from "./questions/ChatWidgetAdapter.vue";
+
+/** The choice texts of a multi-select answer, never the stored keys; a dash for none */
+function formatChoices(val: unknown, question: Question): string {
+  const values = Array.isArray(val) ? val : val == null || val === "" ? [] : [val];
+  if (!values.length) return "—";
+  const choices = (question as { visibleChoices?: { value: unknown; text?: string }[] }).visibleChoices ?? [];
+  return values.map((v) => choices.find((c) => c.value === v)?.text || String(v)).join(", ");
+}
 
 let registered = false;
 
@@ -32,11 +41,12 @@ export function registerBuiltInChatQuestions(): void {
   chatQuestionRegistry.register("checkbox", {
     component: ChatInputCheckbox,
     placement: "inline",
-    formatHistoryDisplay: (val) => (Array.isArray(val) ? val.join(", ") : String(val)),
+    formatHistoryDisplay: formatChoices,
   });
   chatQuestionRegistry.register("tagbox", {
     component: ChatInputCheckbox,
     placement: "inline",
+    formatHistoryDisplay: formatChoices,
   });
 
   // Scales & Ratings
