@@ -186,7 +186,7 @@ onMounted(() => {
         <!-- Question hint (description): a muted note under the question, not a bubble -->
         <div
           v-if="msg.sender === 'bot' && msg.hint"
-          class="flex items-start gap-1.5 ps-8.5 max-w-[85%] text-[11px] leading-relaxed text-slate-500 dark:text-slate-400"
+          class="flex items-start gap-1.5 pl-8.5 mr-auto w-fit max-w-[85%] text-[11px] leading-relaxed text-slate-500 dark:text-slate-400"
         >
           <Info class="w-3.5 h-3.5 shrink-0 mt-px text-amber-500 dark:text-amber-400" aria-hidden="true" />
           <div class="border-s-2 border-amber-300 dark:border-amber-500/60 ps-2 break-words" v-html="msg.text"></div>
@@ -195,12 +195,13 @@ onMounted(() => {
         <!-- Bot Message Bubble -->
         <div
           v-else-if="msg.sender === 'bot'"
-          class="flex items-start gap-2.5 max-w-[85%] self-start"
+          dir="ltr"
+          class="flex items-start gap-2.5 max-w-[85%] mr-auto"
         >
           <div class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center text-[10px] shrink-0 mt-0.5">
             <Bot class="w-3.5 h-3.5" />
           </div>
-          <div class="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3.5 py-2.5 rounded-2xl rounded-tl-sm text-xs leading-relaxed shadow-xs break-words">
+          <div :dir="direction" class="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3.5 py-2.5 rounded-2xl rounded-tl-sm text-xs leading-relaxed shadow-xs break-words">
             <div v-html="msg.text"></div>
           </div>
         </div>
@@ -208,7 +209,8 @@ onMounted(() => {
         <!-- User Answer Bubble -->
         <div
           v-else-if="msg.sender === 'user'"
-          class="flex items-end justify-end gap-1.5 self-end ml-auto max-w-[85%]"
+          dir="ltr"
+          class="flex items-end justify-end gap-1.5 ml-auto max-w-[85%]"
         >
           <button
             v-if="msg.canEdit && !isCompleted"
@@ -220,7 +222,7 @@ onMounted(() => {
             <Pencil class="w-3 h-3" />
           </button>
 
-          <div class="bg-blue-600 text-white px-3.5 py-2 rounded-2xl rounded-tr-sm text-xs shadow-xs break-words">
+          <div :dir="direction" class="bg-blue-600 text-white px-3.5 py-2 rounded-2xl rounded-tr-sm text-xs shadow-xs break-words">
             <span>{{ msg.renderedDisplayValue || msg.value }}</span>
           </div>
 
@@ -231,7 +233,7 @@ onMounted(() => {
       </template>
 
       <!-- Typing Indicator Dots -->
-      <div v-if="isTyping" class="flex items-center gap-2 max-w-[85%] self-start">
+      <div v-if="isTyping" dir="ltr" class="flex items-center gap-2 max-w-[85%] mr-auto">
         <div class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 flex items-center justify-center shrink-0">
           <Bot class="w-3.5 h-3.5" />
         </div>
@@ -243,7 +245,7 @@ onMounted(() => {
       </div>
 
       <!-- Active Inline Question Input Area (Chips, Ratings, Matrix, Canvas, etc.) -->
-      <div v-if="activeQuestion && isInlineQuestion && !isTyping" class="pt-1 ps-8.5">
+      <div v-if="activeQuestion && isInlineQuestion && !isTyping" dir="ltr" class="pt-1 pl-8.5">
         <component
           :is="activeQuestionRegistration?.component"
           :question="activeQuestion"
@@ -252,7 +254,7 @@ onMounted(() => {
       </div>
 
       <!-- Start button: shown after the greeting when chatConfig.startButton is set -->
-      <div v-if="startButtonLabel !== null && !isTyping" class="pt-1 ps-8.5">
+      <div v-if="startButtonLabel !== null && !isTyping" dir="ltr" class="pt-1 pl-8.5">
         <button
           type="button"
           class="px-5 py-2 min-h-9 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
