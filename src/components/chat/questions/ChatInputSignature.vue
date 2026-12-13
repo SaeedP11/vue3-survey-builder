@@ -87,7 +87,7 @@ function confirm() {
     <div class="flex items-center justify-between">
       <button
         type="button"
-        class="text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 cursor-pointer"
+        class="min-h-11 px-3 text-sm text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 cursor-pointer"
         @click="clear"
       >
         {{ t("clear") }}
@@ -95,7 +95,7 @@ function confirm() {
       <button
         type="button"
         :disabled="!hasDrawn"
-        class="px-3.5 py-1 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:pointer-events-none text-white shadow-xs transition-all cursor-pointer"
+        class="flex w-auto min-h-12 items-center justify-center gap-2 rounded-2xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-md shadow-blue-600/25 transition-all hover:bg-blue-700 disabled:opacity-40 disabled:pointer-events-none active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
         @click="confirm"
       >
         {{ t("confirm") }}

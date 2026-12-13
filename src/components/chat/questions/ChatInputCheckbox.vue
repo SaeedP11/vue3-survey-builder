@@ -41,13 +41,13 @@ function confirm() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-2.5 pt-2">
-    <div class="flex flex-wrap gap-2">
+  <div class="flex flex-col gap-3 pt-2">
+    <div class="flex flex-wrap justify-center gap-2.5">
       <button
         v-for="item in question.visibleChoices"
         :key="String(item.value)"
         type="button"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full border transition-all cursor-pointer"
+        class="inline-flex min-h-11 items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-2xl border-2 transition-all active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
         :class="
           selected.includes(item.value)
             ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
@@ -55,7 +55,7 @@ function confirm() {
         "
         @click="toggle(item.value)"
       >
-        <Check v-if="selected.includes(item.value)" class="w-3.5 h-3.5" />
+        <Check v-if="selected.includes(item.value)" class="w-4 h-4" />
         <span dir="auto">{{ item.text }}</span>
       </button>
     </div>
@@ -64,11 +64,11 @@ function confirm() {
       <button
         type="button"
         :disabled="selected.length === 0 && question.isRequired"
-        class="inline-flex items-center gap-1 px-4 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:pointer-events-none text-white shadow-sm transition-all cursor-pointer"
+        class="flex w-full min-h-12 items-center justify-center gap-2 px-6 py-3 text-sm font-semibold rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:pointer-events-none text-white shadow-md shadow-emerald-600/25 transition-all active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
         @click="confirm"
       >
         <span>{{ t("confirm") }}</span>
-        <span v-if="selected.length > 0" class="text-[10px] bg-emerald-800/60 px-1.5 py-0.5 rounded-full">
+        <span v-if="selected.length > 0" class="text-xs bg-emerald-800/60 px-2 py-0.5 rounded-full">
           {{ selected.length }}
         </span>
       </button>

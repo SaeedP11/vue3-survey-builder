@@ -479,6 +479,20 @@ function isDateTimeQuestion(q: any): boolean {
     inputType === "time"
   );
 }
+
+const TRAY_TYPES = new Set(["radiogroup", "dropdown", "boolean", "rating", "checkbox", "tagbox", "imagepicker", "html"]);
+
+const trayVisible = computed(() => {
+  const q = activeQuestion.value;
+  return !!q && (TRAY_TYPES.has(q.getType()) || isDateTimeQuestion(q));
+});
+// The composer is for typed answers only; every other question answers through the tray
+const showComposer = computed(() => !!activeQuestion.value && !trayVisible.value);
+const composerPlaceholder = computed(() => {
+  const q = activeQuestion.value;
+  if (!q) return "";
+  return q.placeholder || (q.getType() === "comment" ? t("commentPlaceholder") : t("placeholder"));
+});
 </script>
 
 <template>
@@ -627,429 +641,6 @@ function isDateTimeQuestion(q: any): boolean {
                   "
                 />
 
-                <!-- Interactive Question Area (Shown only if this is the active question) -->
-                <div
-                  v-if="activeQuestion?.name === msg.questionName"
-                  class="mt-3.5 pt-3 border-t border-fb-border/60 space-y-3"
-                >
-                  <!-- 1. Single-choice: Radiogroup -->
-                  <div
-                    v-if="msg.question?.getType() === 'radiogroup'"
-                    class="flex flex-col gap-2"
-                    role="radiogroup"
-                  >
-                    <button
-                      v-for="c in getQuestionChoices(msg.question)"
-                      :key="c.value"
-                      type="button"
-                      class="w-full rounded-xl border border-fb-border bg-fb-surface px-3.5 sm:px-4 py-2 sm:py-2.5 text-start text-xs sm:text-sm text-fb-fg transition-all hover:border-fb-accent hover:bg-fb-accent-soft/30 hover:shadow-xs flex items-center justify-between group cursor-pointer gap-2"
-                      :class="
-                        activeQuestion.value === c.value
-                          ? 'border-fb-accent bg-fb-accent-soft ring-1 ring-fb-accent text-fb-fg font-medium'
-                          : ''
-                      "
-                      @click="selectSingleOption(c.value, c.locText?.renderedHtml || c.text)"
-                    >
-                      <span
-                        class="break-words min-w-0 flex-1"
-                        v-html="sanitize(c.locText?.renderedHtml || c.text || String(c.value))"
-                      />
-                      <span
-                        class="h-4 w-4 shrink-0 rounded-full border border-fb-border flex items-center justify-center group-hover:border-fb-accent"
-                        :class="
-                          activeQuestion.value === c.value
-                            ? 'border-fb-accent bg-fb-accent'
-                            : ''
-                        "
-                      >
-                        <span
-                          v-if="activeQuestion.value === c.value"
-                          class="h-1.5 w-1.5 rounded-full bg-white"
-                        />
-                      </span>
-                    </button>
-
-                    <!-- 'Other' text input if needed -->
-                    <div
-                      v-if="
-                        msg.question.hasOther &&
-                        activeQuestion.value === (msg.question.otherItem?.value ?? 'other')
-                      "
-                      class="mt-2 flex gap-2"
-                    >
-                      <input
-                        v-model="otherText"
-                        type="text"
-                        class="flex-1 min-w-0 rounded-xl border border-fb-border bg-fb-surface px-3 py-2 text-xs sm:text-sm text-fb-fg focus:border-fb-accent focus:outline-none"
-                        :placeholder="t('otherPlaceholder')"
-                        @keydown.enter.prevent="submitOtherWithText(activeQuestion.value)"
-                      />
-                      <button
-                        type="button"
-                        class="rounded-xl bg-fb-accent px-3.5 sm:px-4 py-2 text-xs font-medium text-fb-accent-on hover:opacity-90 shrink-0 cursor-pointer"
-                        @click="submitOtherWithText(activeQuestion.value)"
-                      >
-                        {{ t("confirm") }}
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- 2. Single-choice: Dropdown -->
-                  <div
-                    v-else-if="msg.question?.getType() === 'dropdown'"
-                    class="space-y-2"
-                  >
-                    <!-- Search input if choices > 6 -->
-                    <div
-                      v-if="getQuestionChoices(msg.question).length > 6"
-                      class="relative mb-2"
-                    >
-                      <Search
-                        class="absolute start-3 top-2.5 h-4 w-4 text-fb-fg-muted"
-                      />
-                      <input
-                        v-model="searchQuery"
-                        type="text"
-                        class="w-full rounded-xl border border-fb-border bg-fb-surface ps-9 pe-3 py-2 text-xs text-fb-fg focus:border-fb-accent focus:outline-none"
-                        :placeholder="t('searchPlaceholder')"
-                      />
-                    </div>
-
-                    <div
-                      class="flex flex-col gap-1.5 max-h-56 overflow-y-auto pe-1"
-                    >
-                      <button
-                        v-for="c in filterChoices(getQuestionChoices(msg.question))"
-                        :key="c.value"
-                        type="button"
-                        class="w-full rounded-xl border border-fb-border bg-fb-surface px-3.5 sm:px-4 py-2 sm:py-2.5 text-start text-xs sm:text-sm text-fb-fg transition-all hover:border-fb-accent hover:bg-fb-accent-soft/30 hover:shadow-xs flex items-center justify-between cursor-pointer gap-2"
-                        :class="
-                          activeQuestion.value === c.value
-                            ? 'border-fb-accent bg-fb-accent-soft ring-1 ring-fb-accent text-fb-fg font-medium'
-                            : ''
-                        "
-                        @click="selectSingleOption(c.value, c.locText?.renderedHtml || c.text)"
-                      >
-                        <span
-                          class="break-words min-w-0 flex-1"
-                          v-html="sanitize(c.locText?.renderedHtml || c.text || String(c.value))"
-                        />
-                        <Check
-                          v-if="activeQuestion.value === c.value"
-                          class="h-4 w-4 shrink-0 text-fb-accent"
-                        />
-                      </button>
-
-                      <p
-                        v-if="filterChoices(getQuestionChoices(msg.question)).length === 0"
-                        class="py-3 text-center text-xs text-fb-fg-muted"
-                      >
-                        {{ t("noOptionsFound") }}
-                      </p>
-                    </div>
-                  </div>
-
-                  <!-- 3. Boolean (Yes / No) -->
-                  <div
-                    v-else-if="msg.question?.getType() === 'boolean'"
-                    class="grid grid-cols-2 gap-2 sm:gap-3"
-                  >
-                    <button
-                      type="button"
-                      class="rounded-xl border border-fb-border bg-fb-surface px-3 sm:px-4 py-2.5 sm:py-3 text-center text-xs sm:text-sm font-medium text-fb-fg transition-all hover:border-fb-accent hover:bg-fb-accent-soft/30 hover:shadow-xs cursor-pointer break-words"
-                      :class="
-                        activeQuestion.value ===
-                        (msg.question.valueTrue !== undefined
-                          ? msg.question.valueTrue
-                          : true)
-                          ? 'border-fb-accent bg-fb-accent-soft ring-1 ring-fb-accent'
-                          : ''
-                      "
-                      @click="
-                        selectSingleOption(
-                          msg.question.valueTrue !== undefined
-                            ? msg.question.valueTrue
-                            : true,
-                          msg.question.locLabelTrue?.renderedHtml ||
-                            msg.question.labelTrue ||
-                            t('yes'),
-                        )
-                      "
-                    >
-                      <span
-                        v-html="
-                          sanitize(
-                            msg.question.locLabelTrue?.renderedHtml ||
-                              msg.question.labelTrue ||
-                              t('yes'),
-                          )
-                        "
-                      />
-                    </button>
-                    <button
-                      type="button"
-                      class="rounded-xl border border-fb-border bg-fb-surface px-3 sm:px-4 py-2.5 sm:py-3 text-center text-xs sm:text-sm font-medium text-fb-fg transition-all hover:border-fb-accent hover:bg-fb-accent-soft/30 hover:shadow-xs cursor-pointer break-words"
-                      :class="
-                        activeQuestion.value ===
-                        (msg.question.valueFalse !== undefined
-                          ? msg.question.valueFalse
-                          : false)
-                          ? 'border-fb-accent bg-fb-accent-soft ring-1 ring-fb-accent'
-                          : ''
-                      "
-                      @click="
-                        selectSingleOption(
-                          msg.question.valueFalse !== undefined
-                            ? msg.question.valueFalse
-                            : false,
-                          msg.question.locLabelFalse?.renderedHtml ||
-                            msg.question.labelFalse ||
-                            t('no'),
-                        )
-                      "
-                    >
-                      <span
-                        v-html="
-                          sanitize(
-                            msg.question.locLabelFalse?.renderedHtml ||
-                              msg.question.labelFalse ||
-                              t('no'),
-                          )
-                        "
-                      />
-                    </button>
-                  </div>
-
-                  <!-- 4. Rating -->
-                  <div
-                    v-else-if="msg.question?.getType() === 'rating'"
-                    class="space-y-2"
-                  >
-                    <div class="flex flex-wrap gap-1.5 sm:gap-2">
-                      <button
-                        v-for="r in getRatingChoices(msg.question)"
-                        :key="r.value"
-                        type="button"
-                        class="flex h-10 min-w-10 sm:h-11 sm:min-w-11 items-center justify-center rounded-xl border border-fb-border bg-fb-surface px-2.5 sm:px-3 text-xs sm:text-sm font-semibold text-fb-fg transition-all hover:border-fb-accent hover:bg-fb-accent-soft/30 hover:shadow-xs cursor-pointer shrink-0"
-                        :class="
-                          activeQuestion.value === r.value
-                            ? 'border-fb-accent bg-fb-accent text-fb-accent-on shadow-xs'
-                            : ''
-                        "
-                        @click="selectSingleOption(r.value, r.locText?.renderedHtml || r.text || String(r.value))"
-                      >
-                        {{ r.locText?.renderedHtml || r.text || r.value }}
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- 5. Multiple-choice: Checkbox / Tagbox -->
-                  <div
-                    v-else-if="
-                      msg.question?.getType() === 'checkbox' ||
-                      msg.question?.getType() === 'tagbox'
-                    "
-                    class="space-y-3"
-                  >
-                    <p class="text-xs text-fb-fg-muted">
-                      {{ t("selectMultiple") }}
-                    </p>
-                    <div class="flex flex-col gap-2">
-                      <button
-                        v-for="c in getQuestionChoices(msg.question)"
-                        :key="c.value"
-                        type="button"
-                        class="w-full rounded-xl border border-fb-border bg-fb-surface px-3.5 sm:px-4 py-2 sm:py-2.5 text-start text-xs sm:text-sm text-fb-fg transition-all hover:border-fb-accent hover:bg-fb-accent-soft/30 hover:shadow-xs flex items-center justify-between cursor-pointer gap-2"
-                        :class="
-                          selectedValues.includes(c.value)
-                            ? 'border-fb-accent bg-fb-accent-soft ring-1 ring-fb-accent text-fb-fg font-medium'
-                            : ''
-                        "
-                        @click="toggleCheckboxOption(c.value)"
-                      >
-                        <span
-                          class="break-words min-w-0 flex-1"
-                          v-html="sanitize(c.locText?.renderedHtml || c.text || String(c.value))"
-                        />
-                        <span
-                          class="h-4 w-4 shrink-0 rounded-md border border-fb-border flex items-center justify-center transition-colors"
-                          :class="
-                            selectedValues.includes(c.value)
-                              ? 'border-fb-accent bg-fb-accent text-fb-accent-on'
-                              : ''
-                          "
-                        >
-                          <Check
-                            v-if="selectedValues.includes(c.value)"
-                            class="h-3 w-3"
-                          />
-                        </span>
-                      </button>
-                    </div>
-
-                    <!-- Confirm button -->
-                    <div class="flex items-center justify-end pt-2">
-                      <button
-                        type="button"
-                        class="rounded-xl bg-fb-accent px-4 py-2 text-xs font-semibold text-fb-accent-on hover:opacity-90 shadow-xs transition-opacity cursor-pointer flex items-center gap-1.5"
-                        @click="submitMultipleOptions"
-                      >
-                        <Check class="h-3.5 w-3.5" />
-                        <span>
-                          {{ t("confirm") }}
-                          <template v-if="selectedValues.length > 0">
-                            ({{ selectedValues.length }} {{ t("selected") }})
-                          </template>
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- 6. ImagePicker -->
-                  <div
-                    v-else-if="msg.question?.getType() === 'imagepicker'"
-                    class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3"
-                  >
-                    <button
-                      v-for="c in getQuestionChoices(msg.question)"
-                      :key="c.value"
-                      type="button"
-                      class="flex flex-col items-center overflow-hidden rounded-xl border border-fb-border bg-fb-surface p-2 text-center transition-all hover:border-fb-accent hover:shadow-xs cursor-pointer"
-                      :class="
-                        activeQuestion.value === c.value
-                          ? 'border-fb-accent ring-2 ring-fb-accent'
-                          : ''
-                      "
-                      @click="selectSingleOption(c.value, c.locText?.renderedHtml || c.text)"
-                    >
-                      <img
-                        v-if="c.imageLink"
-                        :src="c.imageLink"
-                        :alt="c.text || String(c.value)"
-                        class="h-20 sm:h-24 w-full rounded-lg object-cover mb-1.5 sm:mb-2"
-                      />
-                      <span class="text-xs font-medium text-fb-fg break-words line-clamp-2">
-                        {{ c.locText?.renderedHtml || c.text || c.value }}
-                      </span>
-                    </button>
-                  </div>
-
-                  <!-- 7. Persian Date Picker (or date/time inputs) -->
-                  <div
-                    v-else-if="isDateTimeQuestion(msg.question)"
-                    class="space-y-3"
-                  >
-                    <PersianDateTimePicker
-                      v-model="inputText"
-                      :question="msg.question"
-                      @change="(val: string) => (inputText = val)"
-                    />
-                    <div class="flex justify-end">
-                      <button
-                        type="button"
-                        class="rounded-xl bg-fb-accent px-4 py-2 text-xs font-semibold text-fb-accent-on hover:opacity-90 shadow-xs cursor-pointer"
-                        @click="submitTextAnswer"
-                      >
-                        {{ t("confirm") }}
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- 8. Comment / Multi-line Text -->
-                  <div
-                    v-else-if="msg.question?.getType() === 'comment'"
-                    class="space-y-2"
-                  >
-                    <textarea
-                      ref="inputElRef"
-                      v-model="inputText"
-                      rows="3"
-                      class="w-full rounded-xl border border-fb-border bg-fb-surface p-3 text-xs sm:text-sm text-fb-fg focus:border-fb-accent focus:outline-none"
-                      :placeholder="msg.question?.placeholder || t('commentPlaceholder')"
-                      @keydown.enter.exact.prevent="submitTextAnswer"
-                    />
-                    <div class="flex items-center justify-between">
-                      <span class="text-[11px] text-fb-fg-muted hidden sm:inline">
-                        Enter {{ t("send") }}
-                      </span>
-                      <button
-                        type="button"
-                        class="ms-auto flex items-center gap-1.5 rounded-xl bg-fb-accent px-4 py-2 text-xs font-semibold text-fb-accent-on hover:opacity-90 shadow-xs cursor-pointer"
-                        @click="submitTextAnswer"
-                      >
-                        <Send class="h-3.5 w-3.5" />
-                        <span>{{ t("send") }}</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- 9. HTML display question -->
-                  <div
-                    v-else-if="msg.question?.getType() === 'html'"
-                    class="space-y-3"
-                  >
-                    <div
-                      class="text-xs sm:text-sm leading-relaxed text-fb-fg break-words"
-                      v-html="sanitize(msg.question?.html)"
-                    />
-                    <div class="flex justify-end pt-2">
-                      <button
-                        type="button"
-                        class="flex items-center gap-1.5 rounded-xl bg-fb-accent px-4 py-2 text-xs font-semibold text-fb-accent-on hover:opacity-90 shadow-xs cursor-pointer"
-                        @click="continueHtmlQuestion"
-                      >
-                        <span>{{ t("continue") }}</span>
-                        <ChevronRight class="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- 10. Default / Single-line Text Input -->
-                  <div v-else class="space-y-2">
-                    <div class="flex gap-2">
-                      <input
-                        ref="inputElRef"
-                        v-model="inputText"
-                        :type="msg.question?.inputType || 'text'"
-                        class="flex-1 min-w-0 rounded-xl border border-fb-border bg-fb-surface px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-fb-fg focus:border-fb-accent focus:outline-none"
-                        :placeholder="msg.question?.placeholder || t('placeholder')"
-                        @keydown.enter.prevent="submitTextAnswer"
-                      />
-                      <button
-                        type="button"
-                        class="flex items-center justify-center rounded-xl bg-fb-accent px-3.5 sm:px-4 text-fb-accent-on hover:opacity-90 shadow-xs transition-opacity cursor-pointer shrink-0"
-                        :title="t('send')"
-                        @click="submitTextAnswer"
-                      >
-                        <Send class="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- Skip Option for Optional Questions -->
-                  <div
-                    v-if="allowSkip && !msg.question?.isRequired"
-                    class="flex items-center justify-between pt-1 text-xs text-fb-fg-muted"
-                  >
-                    <span>{{ t("optional") }}</span>
-                    <button
-                      type="button"
-                      class="text-xs font-medium text-fb-fg-secondary hover:text-fb-accent transition-colors cursor-pointer"
-                      @click="skipQuestion"
-                    >
-                      {{ t("skip") }}
-                    </button>
-                  </div>
-
-                  <!-- Validation Error Message -->
-                  <div
-                    v-if="currentError"
-                    class="flex items-center gap-1.5 text-xs text-rose-500 font-medium pt-1"
-                  >
-                    <AlertCircle class="h-3.5 w-3.5 shrink-0" />
-                    <span class="break-words">{{ currentError }}</span>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
@@ -1179,5 +770,418 @@ function isDateTimeQuestion(q: any): boolean {
         </div>
       </div>
     </main>
+
+    <!-- Footer: the active question's options tray above the composer -->
+    <footer
+      v-if="!isCompleted && activeQuestion"
+      class="shrink-0 border-t border-fb-border bg-fb-surface"
+    >
+      <div class="mx-auto max-w-2xl">
+        <div
+          v-if="activeQuestion && trayVisible"
+          :key="activeQuestion.name"
+          class="max-h-[45vh] overflow-y-auto space-y-3 px-3 sm:px-6 pt-3"
+        >
+          <!-- 1. Single-choice: Radiogroup -->
+          <div
+            v-if="activeQuestion?.getType() === 'radiogroup'"
+            class="flex flex-col gap-2"
+            role="radiogroup"
+          >
+            <button
+              v-for="c in getQuestionChoices(activeQuestion)"
+              :key="c.value"
+              type="button"
+              class="w-full rounded-2xl border-2 border-fb-border bg-fb-surface px-4 sm:px-5 py-3 min-h-12 text-center text-sm sm:text-base text-fb-fg transition-all hover:border-fb-accent hover:bg-fb-accent-soft/30 hover:shadow-xs flex items-center justify-center group cursor-pointer gap-3"
+              :class="
+                activeQuestion.value === c.value
+                  ? 'border-fb-accent bg-fb-accent-soft ring-1 ring-fb-accent text-fb-fg font-medium'
+                  : ''
+              "
+              @click="selectSingleOption(c.value, c.locText?.renderedHtml || c.text)"
+            >
+              <span
+                class="break-words min-w-0 text-center"
+                v-html="sanitize(c.locText?.renderedHtml || c.text || String(c.value))"
+              />
+              <span
+                class="h-4 w-4 shrink-0 rounded-full border border-fb-border flex items-center justify-center group-hover:border-fb-accent"
+                :class="
+                  activeQuestion.value === c.value
+                    ? 'border-fb-accent bg-fb-accent'
+                    : ''
+                "
+              >
+                <span
+                  v-if="activeQuestion.value === c.value"
+                  class="h-1.5 w-1.5 rounded-full bg-white"
+                />
+              </span>
+            </button>
+
+            <!-- 'Other' text input if needed -->
+            <div
+              v-if="
+                activeQuestion.hasOther &&
+                activeQuestion.value === (activeQuestion.otherItem?.value ?? 'other')
+              "
+              class="mt-2 flex gap-2"
+            >
+              <input
+                v-model="otherText"
+                type="text"
+                class="flex-1 min-w-0 rounded-xl border border-fb-border bg-fb-surface px-3 py-2 text-xs sm:text-sm text-fb-fg focus:border-fb-accent focus:outline-none"
+                :placeholder="t('otherPlaceholder')"
+                @keydown.enter.prevent="submitOtherWithText(activeQuestion.value)"
+              />
+              <button
+                type="button"
+                class="rounded-xl bg-fb-accent px-3.5 sm:px-4 py-2 text-xs font-medium text-fb-accent-on hover:opacity-90 shrink-0 cursor-pointer"
+                @click="submitOtherWithText(activeQuestion.value)"
+              >
+                {{ t("confirm") }}
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Single-choice: Dropdown -->
+          <div
+            v-else-if="activeQuestion?.getType() === 'dropdown'"
+            class="space-y-2"
+          >
+            <!-- Search input if choices > 6 -->
+            <div
+              v-if="getQuestionChoices(activeQuestion).length > 6"
+              class="relative mb-2"
+            >
+              <Search
+                class="absolute start-3 top-2.5 h-4 w-4 text-fb-fg-muted"
+              />
+              <input
+                v-model="searchQuery"
+                type="text"
+                class="w-full rounded-xl border border-fb-border bg-fb-surface ps-9 pe-3 py-2 text-xs text-fb-fg focus:border-fb-accent focus:outline-none"
+                :placeholder="t('searchPlaceholder')"
+              />
+            </div>
+
+            <div
+              class="flex flex-col gap-1.5 max-h-56 overflow-y-auto pe-1"
+            >
+              <button
+                v-for="c in filterChoices(getQuestionChoices(activeQuestion))"
+                :key="c.value"
+                type="button"
+                class="w-full rounded-2xl border-2 border-fb-border bg-fb-surface px-4 sm:px-5 py-3 min-h-12 text-center text-sm sm:text-base text-fb-fg transition-all hover:border-fb-accent hover:bg-fb-accent-soft/30 hover:shadow-xs flex items-center justify-center cursor-pointer gap-3"
+                :class="
+                  activeQuestion.value === c.value
+                    ? 'border-fb-accent bg-fb-accent-soft ring-1 ring-fb-accent text-fb-fg font-medium'
+                    : ''
+                "
+                @click="selectSingleOption(c.value, c.locText?.renderedHtml || c.text)"
+              >
+                <span
+                  class="break-words min-w-0 text-center"
+                  v-html="sanitize(c.locText?.renderedHtml || c.text || String(c.value))"
+                />
+                <Check
+                  v-if="activeQuestion.value === c.value"
+                  class="h-4 w-4 shrink-0 text-fb-accent"
+                />
+              </button>
+
+              <p
+                v-if="filterChoices(getQuestionChoices(activeQuestion)).length === 0"
+                class="py-3 text-center text-xs text-fb-fg-muted"
+              >
+                {{ t("noOptionsFound") }}
+              </p>
+            </div>
+          </div>
+
+          <!-- 3. Boolean (Yes / No) -->
+          <div
+            v-else-if="activeQuestion?.getType() === 'boolean'"
+            class="grid grid-cols-2 gap-2 sm:gap-3"
+          >
+            <button
+              type="button"
+              class="rounded-2xl border-2 border-fb-border bg-fb-surface px-4 sm:px-5 py-3.5 min-h-14 text-center text-sm sm:text-base font-semibold text-fb-fg transition-all hover:border-fb-accent hover:bg-fb-accent-soft/30 hover:shadow-xs cursor-pointer break-words"
+              :class="
+                activeQuestion.value ===
+                (activeQuestion.valueTrue !== undefined
+                  ? activeQuestion.valueTrue
+                  : true)
+                  ? 'border-fb-accent bg-fb-accent-soft ring-1 ring-fb-accent'
+                  : ''
+              "
+              @click="
+                selectSingleOption(
+                  activeQuestion.valueTrue !== undefined
+                    ? activeQuestion.valueTrue
+                    : true,
+                  activeQuestion.locLabelTrue?.renderedHtml ||
+                    activeQuestion.labelTrue ||
+                    t('yes'),
+                )
+              "
+            >
+              <span
+                v-html="
+                  sanitize(
+                    activeQuestion.locLabelTrue?.renderedHtml ||
+                      activeQuestion.labelTrue ||
+                      t('yes'),
+                  )
+                "
+              />
+            </button>
+            <button
+              type="button"
+              class="rounded-2xl border-2 border-fb-border bg-fb-surface px-4 sm:px-5 py-3.5 min-h-14 text-center text-sm sm:text-base font-semibold text-fb-fg transition-all hover:border-fb-accent hover:bg-fb-accent-soft/30 hover:shadow-xs cursor-pointer break-words"
+              :class="
+                activeQuestion.value ===
+                (activeQuestion.valueFalse !== undefined
+                  ? activeQuestion.valueFalse
+                  : false)
+                  ? 'border-fb-accent bg-fb-accent-soft ring-1 ring-fb-accent'
+                  : ''
+              "
+              @click="
+                selectSingleOption(
+                  activeQuestion.valueFalse !== undefined
+                    ? activeQuestion.valueFalse
+                    : false,
+                  activeQuestion.locLabelFalse?.renderedHtml ||
+                    activeQuestion.labelFalse ||
+                    t('no'),
+                )
+              "
+            >
+              <span
+                v-html="
+                  sanitize(
+                    activeQuestion.locLabelFalse?.renderedHtml ||
+                      activeQuestion.labelFalse ||
+                      t('no'),
+                  )
+                "
+              />
+            </button>
+          </div>
+
+          <!-- 4. Rating -->
+          <div
+            v-else-if="activeQuestion?.getType() === 'rating'"
+            class="space-y-2"
+          >
+            <div class="flex flex-wrap justify-center gap-1.5 sm:gap-2">
+              <button
+                v-for="r in getRatingChoices(activeQuestion)"
+                :key="r.value"
+                type="button"
+                class="flex h-12 min-w-12 sm:h-14 sm:min-w-14 items-center justify-center rounded-2xl border-2 border-fb-border bg-fb-surface px-3 text-sm sm:text-base font-semibold text-fb-fg transition-all hover:border-fb-accent hover:bg-fb-accent-soft/30 hover:shadow-xs cursor-pointer shrink-0"
+                :class="
+                  activeQuestion.value === r.value
+                    ? 'border-fb-accent bg-fb-accent text-fb-accent-on shadow-xs'
+                    : ''
+                "
+                @click="selectSingleOption(r.value, r.locText?.renderedHtml || r.text || String(r.value))"
+              >
+                {{ r.locText?.renderedHtml || r.text || r.value }}
+              </button>
+            </div>
+          </div>
+
+          <!-- 5. Multiple-choice: Checkbox / Tagbox -->
+          <div
+            v-else-if="
+              activeQuestion?.getType() === 'checkbox' ||
+              activeQuestion?.getType() === 'tagbox'
+            "
+            class="space-y-3"
+          >
+            <p class="text-xs text-fb-fg-muted">
+              {{ t("selectMultiple") }}
+            </p>
+            <div class="flex flex-col gap-2">
+              <button
+                v-for="c in getQuestionChoices(activeQuestion)"
+                :key="c.value"
+                type="button"
+                class="w-full rounded-2xl border-2 border-fb-border bg-fb-surface px-4 sm:px-5 py-3 min-h-12 text-center text-sm sm:text-base text-fb-fg transition-all hover:border-fb-accent hover:bg-fb-accent-soft/30 hover:shadow-xs flex items-center justify-center cursor-pointer gap-3"
+                :class="
+                  selectedValues.includes(c.value)
+                    ? 'border-fb-accent bg-fb-accent-soft ring-1 ring-fb-accent text-fb-fg font-medium'
+                    : ''
+                "
+                @click="toggleCheckboxOption(c.value)"
+              >
+                <span
+                  class="break-words min-w-0 text-center"
+                  v-html="sanitize(c.locText?.renderedHtml || c.text || String(c.value))"
+                />
+                <span
+                  class="h-4 w-4 shrink-0 rounded-md border border-fb-border flex items-center justify-center transition-colors"
+                  :class="
+                    selectedValues.includes(c.value)
+                      ? 'border-fb-accent bg-fb-accent text-fb-accent-on'
+                      : ''
+                  "
+                >
+                  <Check
+                    v-if="selectedValues.includes(c.value)"
+                    class="h-3 w-3"
+                  />
+                </span>
+              </button>
+            </div>
+
+            <!-- Confirm button -->
+            <div class="flex items-center justify-end pt-2">
+              <button
+                type="button"
+                class="w-full min-h-12 justify-center rounded-2xl bg-fb-accent px-6 py-3 text-sm font-semibold text-fb-accent-on hover:opacity-90 shadow-md transition-opacity cursor-pointer flex items-center gap-2"
+                @click="submitMultipleOptions"
+              >
+                <Check class="h-3.5 w-3.5" />
+                <span>
+                  {{ t("confirm") }}
+                  <template v-if="selectedValues.length > 0">
+                    ({{ selectedValues.length }} {{ t("selected") }})
+                  </template>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 6. ImagePicker -->
+          <div
+            v-else-if="activeQuestion?.getType() === 'imagepicker'"
+            class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 justify-items-center"
+          >
+            <button
+              v-for="c in getQuestionChoices(activeQuestion)"
+              :key="c.value"
+              type="button"
+              class="flex flex-col items-center overflow-hidden rounded-xl border border-fb-border bg-fb-surface p-2 text-center transition-all hover:border-fb-accent hover:shadow-xs cursor-pointer"
+              :class="
+                activeQuestion.value === c.value
+                  ? 'border-fb-accent ring-2 ring-fb-accent'
+                  : ''
+              "
+              @click="selectSingleOption(c.value, c.locText?.renderedHtml || c.text)"
+            >
+              <img
+                v-if="c.imageLink"
+                :src="c.imageLink"
+                :alt="c.text || String(c.value)"
+                class="h-20 sm:h-24 w-full rounded-lg object-cover mb-1.5 sm:mb-2"
+              />
+              <span class="text-xs font-medium text-fb-fg break-words line-clamp-2">
+                {{ c.locText?.renderedHtml || c.text || c.value }}
+              </span>
+            </button>
+          </div>
+
+          <!-- 7. Persian Date Picker (or date/time inputs) -->
+          <div
+            v-else-if="isDateTimeQuestion(activeQuestion)"
+            class="space-y-3"
+          >
+            <PersianDateTimePicker
+              v-model="inputText"
+              :question="activeQuestion"
+              @change="(val: string) => (inputText = val)"
+            />
+            <div class="flex justify-end">
+              <button
+                type="button"
+                class="rounded-xl bg-fb-accent px-4 py-2 text-xs font-semibold text-fb-accent-on hover:opacity-90 shadow-xs cursor-pointer"
+                @click="submitTextAnswer"
+              >
+                {{ t("confirm") }}
+              </button>
+            </div>
+          </div>
+
+          <!-- 9. HTML display question -->
+          <div
+            v-else-if="activeQuestion?.getType() === 'html'"
+            class="space-y-3"
+          >
+            <div
+              class="text-xs sm:text-sm leading-relaxed text-fb-fg break-words"
+              v-html="sanitize(activeQuestion?.html)"
+            />
+            <div class="flex justify-end pt-2">
+              <button
+                type="button"
+                class="flex items-center gap-1.5 rounded-xl bg-fb-accent px-4 py-2 text-xs font-semibold text-fb-accent-on hover:opacity-90 shadow-xs cursor-pointer"
+                @click="continueHtmlQuestion"
+              >
+                <span>{{ t("continue") }}</span>
+                <ChevronRight class="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2 px-3 sm:px-6 py-3">
+        <!-- Validation Error Message -->
+        <div
+          v-if="currentError"
+          class="flex items-center gap-1.5 text-xs text-rose-500 font-medium pt-1"
+        >
+          <AlertCircle class="h-3.5 w-3.5 shrink-0" />
+          <span class="break-words">{{ currentError }}</span>
+        </div>
+
+          <form v-if="showComposer" class="flex items-end gap-2" @submit.prevent="submitTextAnswer">
+            <textarea
+              v-if="activeQuestion?.getType() === 'comment'"
+              ref="inputElRef"
+              v-model="inputText"
+              rows="2"
+              class="flex-1 min-w-0 resize-none rounded-xl border border-fb-border bg-fb-surface px-3.5 py-2 text-xs sm:text-sm text-fb-fg focus:border-fb-accent focus:outline-none"
+              :placeholder="composerPlaceholder"
+              @keydown.enter.exact.prevent="submitTextAnswer"
+            />
+            <input
+              v-else
+              ref="inputElRef"
+              v-model="inputText"
+              :type="activeQuestion?.inputType || 'text'"
+              class="flex-1 min-w-0 rounded-xl border border-fb-border bg-fb-surface px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm text-fb-fg focus:border-fb-accent focus:outline-none"
+              :placeholder="composerPlaceholder"
+              :aria-invalid="!!currentError"
+              @keydown.enter.prevent="submitTextAnswer"
+            />
+            <button
+              type="submit"
+                            class="flex h-9 sm:h-10 items-center justify-center rounded-xl bg-fb-accent px-3.5 sm:px-4 text-fb-accent-on hover:opacity-90 shadow-xs transition-opacity cursor-pointer shrink-0"
+              :title="t('send')"
+            >
+              <Send class="h-4 w-4 rtl:rotate-180" />
+            </button>
+          </form>
+
+        <!-- Skip Option for Optional Questions -->
+        <div
+          v-if="allowSkip && !activeQuestion?.isRequired"
+          class="flex items-center justify-between pt-1 text-xs text-fb-fg-muted"
+        >
+          <span>{{ t("optional") }}</span>
+          <button
+            type="button"
+            class="text-xs font-medium text-fb-fg-secondary hover:text-fb-accent transition-colors cursor-pointer"
+            @click="skipQuestion"
+          >
+            {{ t("skip") }}
+          </button>
+        </div>
+        </div>
+      </div>
+    </footer>
   </div>
 </template>

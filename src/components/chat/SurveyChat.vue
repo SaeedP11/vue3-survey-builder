@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from "vue";
 import type { SurveyModel } from "survey-core";
-import { Send, Pencil, Bot, User, AlertCircle, RefreshCw, Info } from "lucide-vue-next";
+import { ArrowRight, Send, Pencil, Bot, User, AlertCircle, RefreshCw, Info } from "lucide-vue-next";
 import type { ChatBotPersona } from "../../types/chat";
 import { useSurveyChat } from "../../composables/useSurveyChat";
 import { chatQuestionRegistry } from "./registry";
@@ -78,14 +78,16 @@ const activeQuestionRegistration = computed(() => {
   return chatQuestionRegistry.get(activeQuestion.value.getType());
 });
 
-const isInlineQuestion = computed(() => {
-  return activeQuestionRegistration.value?.placement === "inline";
-});
-
-const isBottomBarActive = computed(() => {
-  if (!activeQuestion.value || isCompleted.value) return false;
-  return !isInlineQuestion.value;
-});
+// The options tray: the question's registered input, shown in the footer
+const trayComponent = computed(() => activeQuestionRegistration.value?.component);
+// The composer is for typed answers only: text, comments and types without a registered input
+const showComposer = computed(
+  () => !!activeQuestion.value && (!trayComponent.value || ["text", "comment"].includes(activeQuestion.value.getType())),
+);
+const showStart = computed(() => startButtonLabel.value !== null && !isTyping.value && !isCompleted.value);
+const showFooter = computed(() => showStart.value || (!isCompleted.value && !!activeQuestion.value));
+// Multi-line for comments and unregistered types; single line for text
+const useTextarea = computed(() => activeQuestion.value?.getType() !== "text");
 
 function handleTextSubmit() {
   if (!activeQuestion.value) return;
@@ -246,26 +248,6 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Active Inline Question Input Area (Chips, Ratings, Matrix, Canvas, etc.) -->
-      <div v-if="activeQuestion && isInlineQuestion && !isTyping" dir="ltr" class="pt-1 pl-8.5">
-        <component
-          :is="activeQuestionRegistration?.component"
-          :question="activeQuestion"
-          @submit="handleInlineSubmit"
-        />
-      </div>
-
-      <!-- Start button: shown after the greeting when chatConfig.startButton is set -->
-      <div v-if="startButtonLabel !== null && !isTyping" dir="ltr" class="pt-1 pl-8.5">
-        <button
-          type="button"
-          class="px-5 py-2 min-h-9 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
-          @click="begin"
-        >
-          {{ startButtonLabel || t("start") }}
-        </button>
-      </div>
-
       <!-- Error Message Notice -->
       <div v-if="errorMessage" class="flex items-center gap-2 text-rose-500 dark:text-rose-400 text-xs px-3 py-2 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 rounded-xl">
         <AlertCircle class="w-4 h-4 shrink-0" />
@@ -284,20 +266,44 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- Bottom Input Bar (for Text, Comments, etc.) -->
+    <!-- Footer: the options tray (the question's own input) above the composer -->
     <footer
-      v-if="isBottomBarActive"
-      class="survey-chat-bottom-bar border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 shrink-0"
+      v-if="showFooter"
+      class="survey-chat-bottom-bar border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0"
     >
-      <form @submit.prevent="handleTextSubmit" class="flex items-center gap-2">
+      <!-- Start button: shown after the greeting when chatConfig.startButton is set -->
+      <div v-if="showStart" class="p-3">
+        <button
+          type="button"
+          class="group flex w-full min-h-12 items-center justify-center gap-2 rounded-2xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-md shadow-blue-600/25 transition-all hover:bg-blue-700 hover:shadow-lg active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+          @click="begin"
+        >
+          <span dir="auto">{{ startButtonLabel || t("start") }}</span>
+          <ArrowRight class="h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div
+        v-if="activeQuestion && trayComponent"
+        dir="ltr"
+        class="survey-chat-tray max-h-64 overflow-y-auto px-3 pb-1"
+      >
+        <component
+          :is="trayComponent"
+          :key="activeQuestion.name"
+          :question="activeQuestion"
+          @submit="handleInlineSubmit"
+        />
+      </div>
+
+      <form v-if="showComposer" class="flex items-center gap-2 p-2.5" @submit.prevent="handleTextSubmit">
         <input
-          v-if="activeQuestion?.getType() === 'text'"
+          v-if="!useTextarea"
           v-model="textInputValue"
           :type="(activeQuestion as any)?.inputType || 'text'"
           :placeholder="activeQuestion?.placeholder || t('typeYourAnswer')"
-          class="flex-1 px-3.5 py-2 text-xs rounded-full bg-slate-100 dark:bg-slate-800 border-0 outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 transition-all"
+          class="flex-1 min-w-0 px-3.5 py-2 text-xs rounded-full bg-slate-100 dark:bg-slate-800 border-0 outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 transition-all"
           :dir="inputDirection"
-          autofocus
         />
 
         <textarea
@@ -305,14 +311,14 @@ onMounted(() => {
           v-model="textInputValue"
           rows="1"
           :placeholder="activeQuestion?.placeholder || t('typeYourMessage')"
-          class="flex-1 px-3.5 py-2 text-xs rounded-2xl bg-slate-100 dark:bg-slate-800 border-0 outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 resize-none transition-all"
+          class="flex-1 min-w-0 px-3.5 py-2 text-xs rounded-2xl bg-slate-100 dark:bg-slate-800 border-0 outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 resize-none transition-all"
           :dir="inputDirection"
           @keydown.enter.exact.prevent="handleTextSubmit"
         />
 
         <button
           type="submit"
-          :disabled="!textInputValue.trim() && activeQuestion?.isRequired"
+          :disabled="!textInputValue.trim() && !!activeQuestion?.isRequired"
           class="p-2 rounded-full bg-blue-600 disabled:opacity-40 disabled:pointer-events-none text-white hover:bg-blue-700 transition-colors cursor-pointer shrink-0"
           :title="t('send')"
         >

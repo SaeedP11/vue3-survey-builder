@@ -48,12 +48,12 @@ function selectValue(colVal: unknown) {
         </span>
       </div>
 
-      <div class="flex flex-wrap gap-1.5">
+      <div class="flex flex-wrap gap-2">
         <button
           v-for="col in columns"
           :key="String(col.value)"
           type="button"
-          class="flex-1 min-w-[70px] py-1.5 px-2 text-xs rounded-lg border text-center transition-all cursor-pointer"
+          class="flex-1 min-w-20 min-h-11 py-2.5 px-3 text-sm rounded-2xl border-2 text-center transition-all cursor-pointer"
           :class="
             values[rows[currentRowIndex]?.value] === col.value
               ? 'bg-blue-600 text-white border-blue-600 font-semibold shadow-xs'

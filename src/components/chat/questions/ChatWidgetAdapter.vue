@@ -38,7 +38,7 @@ function confirm() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 pt-2 max-w-md w-full">
+  <div class="flex flex-col gap-3 pt-2 max-w-md w-full mx-auto">
     <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
       <!-- Chart Question -->
       <ChartQuestion
@@ -102,7 +102,7 @@ function confirm() {
 
     <button
       type="button"
-      class="self-start px-4 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-xs cursor-pointer transition-all"
+      class="flex w-full min-h-12 items-center justify-center gap-2 rounded-2xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-md shadow-blue-600/25 transition-all hover:bg-blue-700 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
       @click="confirm"
     >
       {{ t("done") }}
