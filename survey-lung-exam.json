@@ -1,11 +1,6 @@
 {
-  "title": "معاینه بالینی تنفسی",
   "locale": "fa",
-  "showCompletedPage": false,
-  "chatConfig": {
-    "greeting": "سلام! 👋 در چند مرحله، یافته‌های معاینه بالینی تنفسی را ثبت می‌کنیم و مسیر ارزیابی را مشخص می‌کنیم.",
-    "startButton": "شروع"
-  },
+  "title": "معاینه بالینی تنفسی",
   "pages": [
     {
       "name": "page1",
@@ -15,6 +10,7 @@
           "type": "radiogroup",
           "name": "abnormal_lung_sound",
           "title": "صدای غیرطبیعی ریه",
+          "description": "کاهش صداهای ریوی، ویزینگ یا کراکل خشن",
           "isRequired": true,
           "choices": [
             {
@@ -53,6 +49,7 @@
           "type": "radiogroup",
           "name": "cyanosis",
           "title": "سیانوز",
+          "description": "اگر دارد: نیازمند ارزیابی قلبی",
           "isRequired": true,
           "choices": [
             {
@@ -69,6 +66,7 @@
           "type": "radiogroup",
           "name": "clubbing",
           "title": "کلابینگ",
+          "description": "اگر دارد: نیازمند ارزیابی برونشکتازی و سرطان ریه",
           "isRequired": true,
           "choices": [
             {
@@ -91,6 +89,7 @@
           "type": "radiogroup",
           "name": "malnutrition_signs",
           "title": "علائم سوءتغذیه",
+          "description": "اگر دارد: ارجاع به مشاور تغذیه",
           "isRequired": true,
           "choices": [
             {
@@ -113,6 +112,7 @@
           "type": "radiogroup",
           "name": "pathway_selection",
           "title": "انتخاب مسیر بر اساس شرح حال و معاینه",
+          "description": "یافته های معاینه در مراحل اولیه ممکن است طبیعی باشند و وجود نداشتن یافته غیرطبیعی به تنهایی COPD را رد نمیکند.با پیشرفت بیماری، یافته های غیرطبیعی ریوی یا سرطان ریه. و علائم سیستمیک ممکن است ظاهر شوند",
           "isRequired": true,
           "choices": [
             {
@@ -139,25 +139,22 @@
       "includeIntoResult": true
     }
   ],
+  "showCompletePage": false,
   "resultTemplate": {
     "score": "pathway_result",
     "min": 0,
     "max": 2,
     "scoreDisplay": "pills",
+    "tableRows": [],
+    "logoSrc": "",
+    "brandName": "",
+    "brandTagline": "",
+    "categoryChip": "",
     "title": "مسیر ارزیابی مشخص شد",
     "subtitle": "معاینه بالینی تنفسی",
     "description": "مسیر انتخاب‌شده: «{$pathway_result}»",
-    "statusLabels": [
-      "عدم شک به COPD",
-      "شک به تشخیص افتراقی",
-      "شک به COPD"
-    ],
-    "tierColors": [
-      "#16a34a",
-      "#f59e0b",
-      "#ef4444"
-    ],
     "noteText": "",
+    "images": [],
     "layout": [
       {
         "id": "hero",
@@ -203,6 +200,22 @@
         "label": "انجام ارزیابی اسپیرومتری",
         "tier": 2
       }
-    ]
+    ],
+    "statusLabels": [
+      "عدم شک به COPD",
+      "شک به تشخیص افتراقی",
+      "شک به COPD"
+    ],
+    "tierNotes": [],
+    "tierColors": [
+      "#16a34a",
+      "#f59e0b",
+      "#ef4444"
+    ],
+    "tierBounds": []
+  },
+  "chatConfig": {
+    "greeting": "سلام! 👋 در چند مرحله، یافته‌های معاینه بالینی تنفسی را ثبت می‌کنیم و مسیر ارزیابی را مشخص می‌کنیم.",
+    "startButton": "شروع"
   }
 }

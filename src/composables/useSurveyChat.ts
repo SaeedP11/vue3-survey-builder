@@ -90,6 +90,7 @@ export function useSurveyChat(
         sender: "bot",
         timestamp: Date.now(),
         text: questionDescription,
+        hint: true,
       });
     }
 

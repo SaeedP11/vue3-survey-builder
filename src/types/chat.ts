@@ -8,6 +8,8 @@ export interface ChatMessage {
   sender: MessageSender;
   timestamp: number;
   text?: string;
+  /** A question's description: rendered as a muted hint note, not a bot bubble */
+  hint?: boolean;
   questionName?: string;
   questionType?: string;
   value?: unknown;

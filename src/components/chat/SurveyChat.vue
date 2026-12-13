@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from "vue";
 import type { SurveyModel } from "survey-core";
-import { Send, Pencil, Bot, User, AlertCircle, RefreshCw } from "lucide-vue-next";
+import { Send, Pencil, Bot, User, AlertCircle, RefreshCw, Info } from "lucide-vue-next";
 import type { ChatBotPersona } from "../../types/chat";
 import { useSurveyChat } from "../../composables/useSurveyChat";
 import { chatQuestionRegistry } from "./registry";
@@ -183,9 +183,18 @@ onMounted(() => {
       class="survey-chat-stream flex-1 overflow-y-auto p-4 space-y-3.5 scroll-smooth"
     >
       <template v-for="(msg, idx) in messages" :key="msg.id">
+        <!-- Question hint (description): a muted note under the question, not a bubble -->
+        <div
+          v-if="msg.sender === 'bot' && msg.hint"
+          class="flex items-start gap-1.5 ps-8.5 max-w-[85%] text-[11px] leading-relaxed text-slate-500 dark:text-slate-400"
+        >
+          <Info class="w-3.5 h-3.5 shrink-0 mt-px text-amber-500 dark:text-amber-400" aria-hidden="true" />
+          <div class="border-s-2 border-amber-300 dark:border-amber-500/60 ps-2 break-words" v-html="msg.text"></div>
+        </div>
+
         <!-- Bot Message Bubble -->
         <div
-          v-if="msg.sender === 'bot'"
+          v-else-if="msg.sender === 'bot'"
           class="flex items-start gap-2.5 max-w-[85%] self-start"
         >
           <div class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center text-[10px] shrink-0 mt-0.5">

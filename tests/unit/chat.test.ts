@@ -109,6 +109,18 @@ describe("useSurveyChat composable", () => {
     expect(chat.activeQuestion.value?.name).toBe("customerName");
   });
 
+  test("a question's description is pushed as a hint message, not a plain bot bubble", async () => {
+    const chat = useSurveyChat(
+      new Model({ elements: [{ type: "text", name: "q1", title: "Q", description: "Note" }] }),
+      { persona: { typingSpeedMs: 0 } },
+    );
+    chat.start();
+    await flush();
+    const [question, note] = chat.messages.value;
+    expect(question.hint).toBeUndefined();
+    expect(note).toMatchObject({ text: "Note", hint: true });
+  });
+
   test("showCompletedPage: false leaves out the closing bot message", async () => {
     const answerAll = async (json: object) => {
       const chat = useSurveyChat(new Model(json), { persona: { typingSpeedMs: 0 } });
