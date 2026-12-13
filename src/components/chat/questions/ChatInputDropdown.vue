@@ -40,6 +40,7 @@ function selectChoice(val: unknown) {
       v-if="question.visibleChoices.length > 5"
       v-model="query"
       type="text"
+      dir="auto"
       :placeholder="t('searchPlaceholder')"
       class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:border-blue-500"
     />
@@ -53,7 +54,7 @@ function selectChoice(val: unknown) {
         :class="selectedValue === item.value ? 'bg-blue-50 dark:bg-slate-700 font-semibold text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-300'"
         @click="selectChoice(item.value)"
       >
-        <span>{{ item.text }}</span>
+        <span dir="auto" class="text-start">{{ item.text }}</span>
       </button>
       <div v-if="filteredChoices.length === 0" class="p-3 text-xs text-center text-slate-400">
         {{ t("selectAnOption") }}

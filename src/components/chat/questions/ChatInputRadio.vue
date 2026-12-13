@@ -23,7 +23,7 @@ function choose(val: unknown) {
       class="inline-flex items-center px-3.5 py-1.5 text-xs font-medium rounded-full border border-blue-500/40 bg-blue-50/70 hover:bg-blue-600 hover:text-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-blue-600 dark:hover:text-white transition-all shadow-sm active:scale-95 cursor-pointer"
       @click="choose(item.value)"
     >
-      {{ item.text }}
+      <span dir="auto">{{ item.text }}</span>
     </button>
   </div>
 </template>

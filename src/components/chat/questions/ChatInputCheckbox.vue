@@ -56,7 +56,7 @@ function confirm() {
         @click="toggle(item.value)"
       >
         <Check v-if="selected.includes(item.value)" class="w-3.5 h-3.5" />
-        <span>{{ item.text }}</span>
+        <span dir="auto">{{ item.text }}</span>
       </button>
     </div>
 

@@ -52,7 +52,7 @@ function confirm() {
           <span class="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 flex items-center justify-center font-bold text-[10px]">
             {{ idx + 1 }}
           </span>
-          <span class="font-medium text-slate-700 dark:text-slate-200">{{ item.text }}</span>
+          <span dir="auto" class="font-medium text-slate-700 dark:text-slate-200">{{ item.text }}</span>
         </div>
         <div class="flex items-center gap-1">
           <button

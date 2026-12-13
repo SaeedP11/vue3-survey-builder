@@ -24,14 +24,14 @@ const labelFalse = props.question.labelFalse || t("no");
       class="inline-flex items-center px-4 py-1.5 text-xs font-medium rounded-full border border-emerald-500/40 bg-emerald-50/70 hover:bg-emerald-600 hover:text-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-emerald-600 dark:hover:text-white transition-all shadow-sm active:scale-95 cursor-pointer"
       @click="emit('submit', true)"
     >
-      {{ labelTrue }}
+      <span dir="auto">{{ labelTrue }}</span>
     </button>
     <button
       type="button"
       class="inline-flex items-center px-4 py-1.5 text-xs font-medium rounded-full border border-rose-500/40 bg-rose-50/70 hover:bg-rose-600 hover:text-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-rose-600 dark:hover:text-white transition-all shadow-sm active:scale-95 cursor-pointer"
       @click="emit('submit', false)"
     >
-      {{ labelFalse }}
+      <span dir="auto">{{ labelFalse }}</span>
     </button>
   </div>
 </template>

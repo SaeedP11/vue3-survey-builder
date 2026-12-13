@@ -12,3 +12,18 @@ export default function localeDirection(locale: string): TextDirection {
   const language = locale.split(/[-_]/)[0].toLowerCase();
   return RTL_LANGUAGES.has(language) ? "rtl" : "ltr";
 }
+
+const STRONG_RTL = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
+const STRONG_LTR = /[A-Za-zÀ-ɏͰ-ϿЀ-ӿ]/;
+
+/**
+ * The direction typed text reads in, from its first strong character; `fallback` while it holds
+ * none (empty, or digits and punctuation alone), so a placeholder sits on the interface's side.
+ */
+export function contentDirection(text: string | undefined, fallback: TextDirection): TextDirection {
+  for (const char of text ?? "") {
+    if (STRONG_RTL.test(char)) return "rtl";
+    if (STRONG_LTR.test(char)) return "ltr";
+  }
+  return fallback;
+}

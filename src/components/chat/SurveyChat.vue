@@ -9,7 +9,7 @@ import { registerBuiltInChatQuestions } from "./registerBuiltInQuestions";
 import RenderResult from "../RenderResult.vue";
 import useLocalI18n from "../../composables/useLocalI18n";
 import useColorMode from "../../composables/useColorMode";
-import localeDirection from "../../utils/localeDirection";
+import localeDirection, { contentDirection } from "../../utils/localeDirection";
 import { chat } from "../../locales/index";
 
 registerBuiltInChatQuestions();
@@ -69,6 +69,8 @@ const {
 
 // Text input state for bottom input bar
 const textInputValue = ref<string>("");
+// Follows what is typed, and the interface direction while the field is empty.
+const inputDirection = computed(() => contentDirection(textInputValue.value, direction.value));
 
 // Active question component resolution
 const activeQuestionRegistration = computed(() => {
@@ -149,7 +151,7 @@ onMounted(() => {
             >
               <Bot class="w-4 h-4" />
             </div>
-            <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white dark:border-slate-900 rounded-full"></span>
+            <span class="absolute bottom-0 end-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white dark:border-slate-900 rounded-full"></span>
           </div>
 
           <div>
@@ -189,7 +191,7 @@ onMounted(() => {
           class="flex items-start gap-1.5 pl-8.5 mr-auto w-fit max-w-[85%] text-[11px] leading-relaxed text-slate-500 dark:text-slate-400"
         >
           <Info class="w-3.5 h-3.5 shrink-0 mt-px text-amber-500 dark:text-amber-400" aria-hidden="true" />
-          <div class="border-s-2 border-amber-300 dark:border-amber-500/60 ps-2 break-words" v-html="msg.text"></div>
+          <div dir="auto" class="border-s-2 border-amber-300 dark:border-amber-500/60 ps-2 break-words text-start" v-html="msg.text"></div>
         </div>
 
         <!-- Bot Message Bubble -->
@@ -201,7 +203,7 @@ onMounted(() => {
           <div class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center text-[10px] shrink-0 mt-0.5">
             <Bot class="w-3.5 h-3.5" />
           </div>
-          <div :dir="direction" class="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3.5 py-2.5 rounded-2xl rounded-tl-sm text-xs leading-relaxed shadow-xs break-words">
+          <div dir="auto" class="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3.5 py-2.5 rounded-2xl rounded-tl-sm text-start min-w-0 text-xs leading-relaxed shadow-xs break-words">
             <div v-html="msg.text"></div>
           </div>
         </div>
@@ -222,7 +224,7 @@ onMounted(() => {
             <Pencil class="w-3 h-3" />
           </button>
 
-          <div :dir="direction" class="bg-blue-600 text-white px-3.5 py-2 rounded-2xl rounded-tr-sm text-xs shadow-xs break-words">
+          <div dir="auto" class="bg-blue-600 text-white px-3.5 py-2 rounded-2xl rounded-tr-sm text-xs text-start shadow-xs break-words min-w-0">
             <span>{{ msg.renderedDisplayValue || msg.value }}</span>
           </div>
 
@@ -294,6 +296,7 @@ onMounted(() => {
           :type="(activeQuestion as any)?.inputType || 'text'"
           :placeholder="activeQuestion?.placeholder || t('typeYourAnswer')"
           class="flex-1 px-3.5 py-2 text-xs rounded-full bg-slate-100 dark:bg-slate-800 border-0 outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 transition-all"
+          :dir="inputDirection"
           autofocus
         />
 
@@ -303,6 +306,7 @@ onMounted(() => {
           rows="1"
           :placeholder="activeQuestion?.placeholder || t('typeYourMessage')"
           class="flex-1 px-3.5 py-2 text-xs rounded-2xl bg-slate-100 dark:bg-slate-800 border-0 outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 resize-none transition-all"
+          :dir="inputDirection"
           @keydown.enter.exact.prevent="handleTextSubmit"
         />
 
