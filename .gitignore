@@ -34,3 +34,7 @@ playwright-report
 CLAUDE.md
 # npm credentials
 .npmrc
+
+# local sample surveys
+survey-copd.json
+survey-lung-exam.json
