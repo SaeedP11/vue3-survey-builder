@@ -22,6 +22,8 @@ export function useSurveyChat(
   const isCompleted = ref<boolean>(false);
   const scrollContainerRef = externalScrollContainerRef || ref<HTMLElement | null>(null);
   const errorMessage = ref<string | null>(null);
+  // Label of the start button while the chat waits for it (`""` = the locale's default label)
+  const startButtonLabel = ref<string | null>(null);
 
   // Restore persistence if requested
   if (options.persistKey && typeof window !== "undefined") {
@@ -215,18 +217,33 @@ export function useSurveyChat(
     isCompleted.value = false;
     activeQuestion.value = null;
     errorMessage.value = null;
+    startButtonLabel.value = null;
 
     // The survey's own greeting (`chatConfig.greeting` in its JSON) wins over the host's persona
-    const greeting =
-      (surveyModel.value as { chatConfig?: { greeting?: string } | null }).chatConfig?.greeting ||
-      options.persona?.greeting;
+    const chatConfig = (
+      surveyModel.value as { chatConfig?: { greeting?: string; startButton?: boolean | string } | null }
+    ).chatConfig;
+    const greeting = chatConfig?.greeting || options.persona?.greeting;
+    // `chatConfig.startButton` (`true` or a label) holds the first question until the user taps it
+    const startButton = greeting ? chatConfig?.startButton : undefined;
     if (greeting) {
       pushBotMessage(greeting).then(() => {
-        advanceToNextQuestion();
+        if (startButton) {
+          startButtonLabel.value = typeof startButton === "string" ? startButton : "";
+          scrollToBottom();
+        } else {
+          advanceToNextQuestion();
+        }
       });
     } else {
       advanceToNextQuestion();
     }
+  }
+
+  function begin(): void {
+    if (startButtonLabel.value === null) return;
+    startButtonLabel.value = null;
+    advanceToNextQuestion();
   }
 
   function restart(): void {
@@ -242,6 +259,8 @@ export function useSurveyChat(
     isCompleted,
     errorMessage,
     scrollContainerRef,
+    startButtonLabel,
+    begin,
     start,
     restart,
     submitAnswer,

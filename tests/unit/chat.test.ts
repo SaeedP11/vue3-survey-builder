@@ -90,6 +90,25 @@ describe("useSurveyChat composable", () => {
     expect(chat.activeQuestion.value?.name).toBe("customerName");
   });
 
+  test("chatConfig.startButton holds the first question until begin()", async () => {
+    const model = new Model({
+      ...sampleSurveyJson,
+      chatConfig: { greeting: "Hi", startButton: "Go" },
+    });
+    const chat = useSurveyChat(model, { persona: { typingSpeedMs: 0 } });
+
+    chat.start();
+    await flush();
+    expect(chat.messages.value.length).toBe(1);
+    expect(chat.activeQuestion.value).toBeNull();
+    expect(chat.startButtonLabel.value).toBe("Go");
+
+    chat.begin();
+    await flush();
+    expect(chat.startButtonLabel.value).toBeNull();
+    expect(chat.activeQuestion.value?.name).toBe("customerName");
+  });
+
   test("showCompletedPage: false leaves out the closing bot message", async () => {
     const answerAll = async (json: object) => {
       const chat = useSurveyChat(new Model(json), { persona: { typingSpeedMs: 0 } });

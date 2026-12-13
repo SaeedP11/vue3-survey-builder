@@ -50,6 +50,8 @@ const {
   isTyping,
   isCompleted,
   errorMessage,
+  startButtonLabel,
+  begin,
   start,
   restart: restartChat,
   submitAnswer,
@@ -238,6 +240,17 @@ onMounted(() => {
           :question="activeQuestion"
           @submit="handleInlineSubmit"
         />
+      </div>
+
+      <!-- Start button: shown after the greeting when chatConfig.startButton is set -->
+      <div v-if="startButtonLabel !== null && !isTyping" class="pt-1 ps-8.5">
+        <button
+          type="button"
+          class="px-5 py-2 min-h-9 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+          @click="begin"
+        >
+          {{ startButtonLabel || t("start") }}
+        </button>
       </div>
 
       <!-- Error Message Notice -->

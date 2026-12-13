@@ -1,0 +1,185 @@
+{
+  "title": "پرسشنامه 5 سؤاله غربالگری COPD",
+  "locale": "fa",
+  "showCompletedPage": false,
+  "chatConfig": {
+    "greeting": "سلام! 👋 در چند سوال کوتاه، عوامل خطر COPD بیمار را بررسی می‌کنیم.",
+    "startButton": "شروع"
+  },
+  "pages": [
+    {
+      "name": "copd_risk",
+      "elements": [
+        {
+          "type": "checkbox",
+          "name": "copd_risk_factors",
+          "title": "آیا بیمار در معرض عوامل خطر COPD قرار داشته است؟",
+          "showNoneItem": true,
+          "noneText": "هیچکدام",
+          "choices": [
+            {
+              "value": "tobacco_use",
+              "text": "مصرف دخانیات (سیگار، قلیان یا سایر انواع مصرف دخانیات)"
+            },
+            {
+              "value": "secondhand_smoke",
+              "text": "مواجهه با دود دخانیات دیگران (قرارگیری مداوم در معرض دود سیگار دیگران)"
+            },
+            {
+              "value": "occupational_exposure",
+              "text": "مواجهه شغلی با گردوغبار یا مواد محرک (مانند گردوغبار، دود، بخارات یا مواد شیمیایی در محیط کار)"
+            },
+            {
+              "value": "indoor_fuel_or_pollution",
+              "text": "مواجهه با دود ناشی از سوخت‌های داخل منزل یا آلودگی هوا (مانند دود حاصل از سوخت‌های جامد یا قرارگیری طولانی‌مدت در محیط آلوده)"
+            },
+            {
+              "value": "family_history",
+              "text": "سابقه خانوادگی بیماری یا عوامل خطر مهم تنفسی"
+            }
+          ]
+        },
+        {
+          "type": "radiogroup",
+          "name": "copd_followup_1",
+          "visibleIf": "{copd_risk_factors} notempty and {copd_risk_factors} notcontains 'none'",
+          "title": "آیا بیمار دچار سرفه طولانی‌مدت است؟",
+          "choices": [
+            {
+              "value": "yes",
+              "text": "بله"
+            },
+            {
+              "value": "no",
+              "text": "خیر"
+            }
+          ]
+        },
+        {
+          "type": "radiogroup",
+          "name": "copd_followup_2",
+          "visibleIf": "{copd_risk_factors} notempty and {copd_risk_factors} notcontains 'none'",
+          "title": "آیا بیمار به‌طور طولانی‌مدت خلط تولید می‌کند؟",
+          "choices": [
+            {
+              "value": "yes",
+              "text": "بله"
+            },
+            {
+              "value": "no",
+              "text": "خیر"
+            }
+          ]
+        },
+        {
+          "type": "radiogroup",
+          "name": "copd_followup_3",
+          "visibleIf": "{copd_risk_factors} notempty and {copd_risk_factors} notcontains 'none'",
+          "title": "آیا بیمار دچار تنگی نفس است؟",
+          "choices": [
+            {
+              "value": "yes",
+              "text": "بله"
+            },
+            {
+              "value": "no",
+              "text": "خیر"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "calculatedValues": [
+    {
+      "name": "copd_result",
+      "expression": "iif({copd_risk_factors} empty or {copd_risk_factors} contains 'none' or ({copd_followup_1} = 'no' and {copd_followup_2} = 'no' and {copd_followup_3} = 'no'), 0, 1)",
+      "includeIntoResult": true
+    }
+  ],
+  "resultTemplate": {
+    "score": "copd_result",
+    "min": 0,
+    "max": 1,
+    "scoreDisplay": "pills",
+    "categoryChip": "COPD",
+    "title": "ارزیابی تکمیل شد",
+    "subtitle": "ارزیابی عوامل خطر COPD",
+    "description": "نتیجه ارزیابی: «{$copd_result}»",
+    "statusLabels": [
+      "منفی",
+      "مثبت"
+    ],
+    "tierNotes": [
+      "غربالگری فعلی برای مسیر ارزیابی COPD مثبت نیست",
+      "غربالگری فعلی برای مسیر ارزیابی COPD مثبت است. توصیه می‌شود بیمار برای بررسی بیشتر، از جمله اسپیرومتری، به پزشک مراجعه کند."
+    ],
+    "tierColors": [
+      "#16a34a",
+      "#ef4444"
+    ],
+    "noteText": "",
+    "layout": [
+      {
+        "id": "hero",
+        "type": "hero"
+      },
+      {
+        "id": "status-negative",
+        "type": "html",
+        "tier": 0,
+        "html": "<div style=\"text-align:center;font-size:32px;font-weight:700;color:#16a34a\">{$status}</div>"
+      },
+      {
+        "id": "status-positive",
+        "type": "html",
+        "tier": 1,
+        "html": "<div style=\"text-align:center;font-size:32px;font-weight:700;color:#ef4444\">{$status}</div>"
+      },
+      {
+        "id": "note",
+        "type": "note"
+      },
+      {
+        "id": "actions",
+        "type": "actions"
+      }
+    ],
+    "actions": [
+      {
+        "id": "refer_to_doctor",
+        "type": "link",
+        "url": "/referral",
+        "variant": "primary",
+        "icon": "arrow",
+        "label": "ارجاع به پزشک",
+        "tier": 1
+      },
+      {
+        "id": "book_online",
+        "type": "link",
+        "url": "/patient-booking/new",
+        "variant": "secondary",
+        "icon": "calendar",
+        "label": "نوبت دهی آنلاین",
+        "tier": 1
+      },
+      {
+        "id": "education",
+        "type": "link",
+        "url": "/education",
+        "variant": "primary",
+        "icon": "arrow",
+        "label": "آموزش",
+        "tier": 0
+      },
+      {
+        "id": "close",
+        "type": "close",
+        "variant": "text",
+        "icon": "none",
+        "label": "بستن"
+      }
+    ]
+  }
+}
