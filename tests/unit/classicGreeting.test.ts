@@ -23,7 +23,7 @@ describe("classic mode greeting", () => {
     const s = build({ ...base, chatConfig: { greeting: "Hello", startButton: "Go" } });
     expect(s.firstPageIsStartPage).toBe(true);
     expect(s.startSurveyText).toBe("Go");
-    expect(s.pages[0].elements[0].html).toContain("Hello");
+    expect((s.pages[0].elements[0] as unknown as { html: string }).html).toContain("Hello");
   });
 
   it("shows the greeting above the first page without a start button", () => {
