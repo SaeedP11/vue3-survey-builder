@@ -79,6 +79,8 @@ const props = withDefaults(
 const emit = defineEmits<{
   /** Every button click, with the button. */
   action: [action: ResultAction];
+  /** A `dialog` button: the id of the dialog the host registered. */
+  dialog: [id: string, action: ResultAction];
   restart: [];
   close: [];
   /** @deprecated Listen to `action`; a button with the id `primary` also emits this. */
@@ -137,7 +139,9 @@ function onAction(action: ResultAction, event: MouseEvent) {
   // The editor's preview stays put
   if (props.preview && action.type === "link") event.preventDefault();
   emit("action", action);
-  if (action.type === "close") emit("close");
+  if (action.type === "dialog") {
+    if (!props.preview && action.dialog) emit("dialog", action.dialog, action);
+  } else if (action.type === "close") emit("close");
   else if (action.type === "restart") emit("restart");
   else if (action.type === "print" && !props.preview) window.print();
   else if (action.type === "custom" && action.id === "primary") emit("primary");

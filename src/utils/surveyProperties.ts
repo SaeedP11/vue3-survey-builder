@@ -39,3 +39,13 @@ Serializer.addProperty("survey", {
   isSerializable: true,
   visible: false,
 });
+
+// Who may open and fill the form, as a SurveyJS expression over the host's
+// variables (for example `{age} >= 18 and {gender} = 'FEMALE'`). The designer
+// only stores it; the host evaluates it, and a backend must enforce it.
+Serializer.addProperty("survey", {
+  name: "eligibilityExpression:condition",
+  displayName: "Eligibility rule",
+  category: "general",
+  isSerializable: true,
+});

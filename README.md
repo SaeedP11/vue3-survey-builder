@@ -103,6 +103,20 @@ to `FormBuilder`. In the **Preview** tab and in the **Result Template Editor**,
 conditions and calculated expressions (such as `{role} = 'doctor'`) evaluate
 against these external variables alongside question answers.
 
+#### Eligibility rule (`eligibilityExpression`)
+
+The survey has an **Eligibility rule** property (General category) holding a
+SurveyJS expression about who may open and fill the form:
+
+```json
+{ "eligibilityExpression": "{age} >= 18 and {gender} = 'FEMALE' and {diagnoses} contains 'E11'" }
+```
+
+The library only stores it. The host supplies the variables (`age`, `gender`,
+`diagnoses`, ...) and evaluates it with `new ConditionRunner(expr).runValues(vars)`;
+an empty rule means everyone. Hiding a form in the UI is not access control,
+so the backend must evaluate the same rule when it serves and accepts the form.
+
 #### Text direction
 
 The designer follows the locale's direction: right to left in `fa` (and
@@ -802,6 +816,27 @@ const surveyAnswers = { score: 85, age: 34 };
   />
 </template>
 ```
+
+#### Result buttons that open a dialog (`provideResultDialogs`)
+
+A result button of type **Open a dialog** asks the host app to open one of its own dialogs
+(for example a booking chooser). The library never renders the dialog: the app lists the
+dialogs authors may pick from, and handles the `dialog` event on the result page.
+
+```ts
+// Above FormBuilder: what the form's author can choose
+import { provideResultDialogs } from "vue3-survey-builder";
+provideResultDialogs([{ id: "service-options", label: "Consultation & booking" }]);
+```
+
+```vue
+<!-- Where the result is shown -->
+<RenderResult :templateProps="resultTemplate" :result="answers" @dialog="(id) => (openDialog = id)" />
+<ServiceOptionsDialog :visible="openDialog === 'service-options'" @update:visible="openDialog = null" />
+```
+
+`dialog` carries the registered id and the button; `action` is emitted too. Without registered
+dialogs the editor says there is nothing to open, and the editor's preview never emits.
 
 To use your own template component and editor, provide them from an
 ancestor of `FormBuilder`:

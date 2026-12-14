@@ -12,6 +12,7 @@ import useLocalI18n from "../composables/useLocalI18n.ts";
 import { newId, safeLinkUrl } from "../utils/resultContent.ts";
 import ListItemControls from "./ListItemControls.vue";
 import IconPickerField from "./IconPickerField.vue";
+import { useResultDialogs } from "../provider/resultDialogsKey.ts";
 
 const MAX_ACTIONS = 6;
 
@@ -27,7 +28,8 @@ const props = defineProps<{
 const { t } = useLocalI18n(surveyResultEditor);
 const uid = useId();
 
-const types: ResultActionType[] = ["link", "restart", "close", "print", "custom"];
+const types: ResultActionType[] = ["link", "restart", "close", "print", "dialog", "custom"];
+const dialogs = useResultDialogs();
 const variants: ResultActionVariant[] = ["primary", "secondary", "text"];
 // A new type's natural icon, while the button still has none or the old type's
 const TYPE_ICON: Record<ResultActionType, ResultActionIcon> = {
@@ -35,6 +37,7 @@ const TYPE_ICON: Record<ResultActionType, ResultActionIcon> = {
   restart: "restart",
   close: "none",
   print: "print",
+  dialog: "none",
   custom: "none",
 };
 
@@ -659,6 +662,37 @@ const idDuplicate = (action: ResultAction) =>
           />
           {{ t("actions.newTab") }}
         </label>
+      </div>
+
+      <div v-if="action.type === 'dialog'" class="flex flex-col gap-1">
+        <label
+          :for="`${uid}-dialog-${index}`"
+          class="text-[11.5px] font-semibold text-fb-fg-secondary"
+          >{{ t("actions.dialog") }}</label
+        >
+        <select
+          v-if="dialogs.length"
+          :id="`${uid}-dialog-${index}`"
+          :value="action.dialog ?? ''"
+          :aria-describedby="`${uid}-dialog-help-${index}`"
+          :class="inputClass"
+          @change="update(index, { dialog: ($event.target as HTMLSelectElement).value || undefined })"
+        >
+          <option value="" disabled>{{ t("actions.dialogPlaceholder") }}</option>
+          <option v-for="item in dialogs" :key="item.id" :value="item.id">{{ item.label }}</option>
+          <option
+            v-if="action.dialog && !dialogs.some((item) => item.id === action.dialog)"
+            :value="action.dialog"
+          >
+            {{ action.dialog }}
+          </option>
+        </select>
+        <p
+          :id="`${uid}-dialog-help-${index}`"
+          class="text-[11px] leading-snug text-fb-fg-muted"
+        >
+          {{ dialogs.length ? t("actions.dialogHelp") : t("actions.dialogNone") }}
+        </p>
       </div>
 
       <div v-if="action.type === 'custom'" class="flex flex-col gap-1">

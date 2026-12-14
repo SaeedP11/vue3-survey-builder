@@ -20,6 +20,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** Every button click, with the button (its link already filled in). */
   action: [action: ResultAction];
+  /** A `dialog` button: the id of the dialog the host registered with `provideResultDialogs`. */
+  dialog: [id: string, action: ResultAction];
   restart: [];
   close: [];
   primary: [];
@@ -147,6 +149,7 @@ const resolvedProps = computed<
     v-bind="resolvedProps"
     class="w-full"
     @action="(action: ResultAction) => emit('action', action)"
+    @dialog="(id: string, action: ResultAction) => emit('dialog', id, action)"
     @restart="emit('restart')"
     @close="emit('close')"
     @primary="emit('primary')"

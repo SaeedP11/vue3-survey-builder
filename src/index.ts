@@ -38,6 +38,8 @@ export {
 
 export { provideIconPicker, useIconPicker } from "./provider/iconPickerKey.ts";
 export type { IconPickerConfig } from "./provider/iconPickerKey.ts";
+export { provideResultDialogs, useResultDialogs } from "./provider/resultDialogsKey.ts";
+export type { ResultDialog } from "./provider/resultDialogsKey.ts";
 
 import "survey-core/survey-core.css";
 import "survey-creator-core/survey-creator-core.css";

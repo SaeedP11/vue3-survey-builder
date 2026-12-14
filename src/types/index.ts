@@ -76,6 +76,8 @@ export type ResultActionType =
   | "close"
   /** Opens the browser's print dialog, which also saves as PDF. */
   | "print"
+  /** Asks the host to open one of the dialogs it registered (`provideResultDialogs`): emits `dialog` with `ResultAction.dialog`. */
+  | "dialog"
   /** Left to the host: emits `action` with the button, told apart by its `id`. */
   | "custom";
 
@@ -104,6 +106,8 @@ export interface ResultAction {
   icon?: ResultActionIcon;
   /** A `link` button's address: http(s), mailto:, tel: or a relative path. */
   url?: string;
+  /** A `dialog` button's target: the id of a dialog the host registered with `provideResultDialogs`. */
+  dialog?: string;
   /** Opens a `link` button's address in a new tab. */
   newTab?: boolean;
   /**
