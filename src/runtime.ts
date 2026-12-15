@@ -9,6 +9,7 @@
  * both registers it once.
  */
 import registerChartQuestion from "./utils/registerChartQuestion";
+import registerOptionHints from "./utils/registerOptionHints";
 import { patchSurveyComponents } from "./utils/patchSurveyComponents";
 import registerPersianDatePicker from "./utils/registerPersianDatePicker";
 import useScrollToError from "./composables/useScrollToError";
@@ -26,6 +27,7 @@ import PersianDateTimePicker from "./components/PersianDateTimePicker.vue";
 const ChatSurvey = SurveyChat;
 
 registerChartQuestion();
+registerOptionHints();
 patchSurveyComponents();
 registerPersianDatePicker();
 

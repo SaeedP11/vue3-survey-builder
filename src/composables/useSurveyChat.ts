@@ -1,7 +1,8 @@
 import { ref, computed, nextTick, shallowRef, type Ref } from "vue";
-import { Model, type Question, type SurveyModel } from "survey-core";
+import { Model, type Question, type QuestionSelectBase, type SurveyModel } from "survey-core";
 import type { ChatMessage, SurveyChatOptions } from "../types/chat";
 import { chatQuestionRegistry } from "../components/chat/registry";
+import { selectedOptionHints } from "../utils/registerOptionHints";
 
 export function useSurveyChat(
   surveyInput: SurveyModel | Ref<SurveyModel> | object,
@@ -156,6 +157,19 @@ export function useSurveyChat(
       questionType: question.getType(),
       canEdit: options.allowEditPastAnswers ?? true,
     });
+
+    // The hints of the options picked, as notes under the answer
+    if ("visibleChoices" in question) {
+      for (const hint of selectedOptionHints(question as QuestionSelectBase)) {
+        messages.value.push({
+          id: `bot-hint-${question.name}-${Date.now()}-${messages.value.length}`,
+          sender: "bot",
+          timestamp: Date.now(),
+          text: hint.replace(/&/g, "&amp;").replace(/</g, "&lt;"),
+          hint: true,
+        });
+      }
+    }
 
     activeQuestion.value = null;
     scrollToBottom();

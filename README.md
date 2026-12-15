@@ -146,6 +146,30 @@ the app, and scrolls to the first invalid question on validation. It must be
 called from a component's `setup()`. A Persian survey renders right to left on
 its own; an English one takes the page's direction.
 
+### Option hints
+
+Each choice of a radio group, checkboxes, dropdown or tag box takes a `hint`,
+a short note shown while that option is picked. The designer has a Hint field
+in each choice's panel.
+
+```json
+{
+  "type": "radiogroup",
+  "name": "cyanosis",
+  "title": "Cyanosis",
+  "choices": [
+    { "value": "yes", "text": "Yes", "hint": "Needs a cardiac assessment" },
+    { "value": "no", "text": "No" }
+  ]
+}
+```
+
+In classic mode the hints of the picked options appear in the question's
+description slot, after its own description, and go away when the answer
+changes. In chat mode they follow the answer as muted notes. A hint is plain
+text and is not translated: a survey in several languages keeps one hint per
+choice.
+
 ### 💬 Chat Mode: Conversational Surveys
 
 Run any survey schema as a mobile-responsive, conversational chat flow. Available in both full and runtime builds.

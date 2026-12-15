@@ -5,6 +5,7 @@ import { createTestI18n, flush } from "./helpers";
 import { useSurveyChat } from "../../src/composables/useSurveyChat";
 import { chatQuestionRegistry, ChatQuestionRegistry } from "../../src/components/chat/registry";
 import "../../src/utils/surveyProperties";
+import registerOptionHints from "../../src/utils/registerOptionHints";
 import "../../src/components/chat/registerBuiltInQuestions";
 import ChatInputCheckbox from "../../src/components/chat/questions/ChatInputCheckbox.vue";
 import SurveyChat from "../../src/components/chat/SurveyChat.vue";
@@ -12,6 +13,8 @@ import SurveyChatWidget from "../../src/components/chat/SurveyChatWidget.vue";
 import SurveyChatModal from "../../src/components/chat/SurveyChatModal.vue";
 import SurveyChatInline from "../../src/components/chat/SurveyChatInline.vue";
 import { defineComponent, h } from "vue";
+
+registerOptionHints();
 
 describe("useSurveyChat composable", () => {
   const sampleSurveyJson = {
@@ -119,6 +122,52 @@ describe("useSurveyChat composable", () => {
     const [question, note] = chat.messages.value;
     expect(question.hint).toBeUndefined();
     expect(note).toMatchObject({ text: "Note", hint: true });
+  });
+
+  test("the hint of a picked option follows the answer as a hint note", async () => {
+    const chat = useSurveyChat(
+      new Model({
+        elements: [
+          {
+            type: "radiogroup",
+            name: "cyanosis",
+            title: "Cyanosis",
+            choices: [
+              { value: "yes", text: "Yes", hint: "Needs <b>cardiac</b> care" },
+              { value: "no", text: "No" },
+            ],
+          },
+          { type: "text", name: "next", title: "Next" },
+        ],
+      }),
+      { persona: { typingSpeedMs: 0 } },
+    );
+    chat.start();
+    await flush();
+    await chat.submitAnswer(chat.activeQuestion.value!, "yes");
+    await flush();
+    const [, answer, hint, nextQuestion] = chat.messages.value;
+    expect(answer.sender).toBe("user");
+    expect(hint).toMatchObject({ sender: "bot", hint: true, text: "Needs &lt;b>cardiac&lt;/b> care" });
+    expect(nextQuestion.questionName).toBe("next");
+
+    // an option without a hint adds no note
+    const quiet = useSurveyChat(
+      new Model({
+        elements: [
+          {
+            type: "radiogroup",
+            name: "cyanosis",
+            choices: [{ value: "yes", hint: "Hint" }, { value: "no" }],
+          },
+        ],
+      }),
+      { persona: { typingSpeedMs: 0 } },
+    );
+    quiet.start();
+    await flush();
+    await quiet.submitAnswer(quiet.activeQuestion.value!, "no");
+    expect(quiet.messages.value.some((m) => m.hint)).toBe(false);
   });
 
   test("showCompletedPage: false leaves out the closing bot message", async () => {

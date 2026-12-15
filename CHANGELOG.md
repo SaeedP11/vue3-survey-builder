@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Option hints: every choice of a radio group, checkboxes, dropdown or tag box has a `hint`, edited in the choice's panel in the designer. While the option is picked, its hint shows under the question (classic mode) or as a note under the answer (chat mode).
+
 ## [3.18.0] - 2026-12-13
 
 ### Added
