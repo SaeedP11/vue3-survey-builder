@@ -181,14 +181,18 @@ panel and a "Hint color" one in each choice's panel.
 {
   "type": "radiogroup",
   "name": "cyanosis",
-  "description": "Doctor's guide: look at the lips",
-  "descriptionTone": "info",
+  "description": { "text": "Doctor's guide: look at the lips", "tone": "info" },
   "choices": [
-    { "value": "yes", "text": "Yes", "hint": "Refer today", "hintTone": "danger" },
+    { "value": "yes", "text": "Yes", "hint": { "text": "Refer today", "tone": "danger" } },
     { "value": "no", "text": "No" }
   ]
 }
 ```
+
+A plain string still works for `description` and `hint` (no colour), `text` may
+be a localized string (`{ "default": "…", "fa": "…" }`), and the older
+`descriptionTone` / `hintTone` keys still load; the JSON is written as
+`{ text, tone }`.
 
 In classic mode the tone becomes `fb-tone fb-tone--<tone>` classes on the
 description (styled in the library's stylesheet, light and dark). The

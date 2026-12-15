@@ -41,8 +41,44 @@ describe("description tone", () => {
 
     const plain = survey({ type: "text", description: "Note" }).getQuestionByName("q");
     expect(descriptionClass(plain)).not.toContain("fb-tone");
-    expect(toned.toJSON().pages[0].elements[0].descriptionTone).toBe("warning");
     expect(plain.toJSON().descriptionTone).toBeUndefined();
+  });
+
+  test("the JSON carries description and hint as { text, tone }", () => {
+    const json = {
+      type: "radiogroup",
+      name: "q",
+      description: { text: "Guide", tone: "info" },
+      choices: [{ value: "yes", hint: { text: "Refer", tone: "danger" } }, { value: "no", hint: "Fine" }, "x"],
+    };
+    const q = survey(json).getQuestionByName("q") as unknown as {
+      description: string;
+      descriptionTone: string;
+      choices: { hint: string; hintTone: string }[];
+      toJSON: () => any;
+    };
+    expect(q.description).toBe("Guide");
+    expect(q.descriptionTone).toBe("info");
+    expect(q.choices[0]).toMatchObject({ hint: "Refer", hintTone: "danger" });
+    expect(q.choices[1]).toMatchObject({ hint: "Fine", hintTone: "none" });
+    const out = q.toJSON();
+    expect(out.description).toEqual({ text: "Guide", tone: "info" });
+    expect(out.descriptionTone).toBeUndefined();
+    expect(out.choices[0]).toEqual({ value: "yes", hint: { text: "Refer", tone: "danger" } });
+    expect(out.choices[1].hint).toBe("Fine");
+  });
+
+  test("a localized description keeps its locales and the old tone keys still load", () => {
+    const q = survey({
+      type: "text",
+      description: { text: { default: "Note", fa: "یادداشت" }, tone: "warning" },
+    }).getQuestionByName("q");
+    expect(q.toJSON().description).toEqual({ text: { default: "Note", fa: "یادداشت" }, tone: "warning" });
+    const old = survey({ type: "text", description: "Note", descriptionTone: "info" }).getQuestionByName("q");
+    expect(descriptionToneOf(old)).toBe("info");
+    expect(old.toJSON().description).toEqual({ text: "Note", tone: "info" });
+    const loc = survey({ type: "text", description: { default: "Note", fa: "x" } }).getQuestionByName("q");
+    expect(loc.toJSON().description).toEqual({ default: "Note", fa: "x" });
   });
 
   test("changing the tone restyles the description", () => {

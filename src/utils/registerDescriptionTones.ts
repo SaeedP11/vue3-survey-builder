@@ -1,4 +1,4 @@
-import { Question, QuestionSelectBase, Serializer } from "survey-core";
+import { JsonObject, Question, QuestionSelectBase, Serializer } from "survey-core";
 import { selectedOptionHintItems } from "./registerOptionHints";
 import { TONES, mostSevereTone, normalizeTone, type Tone } from "./tones";
 
@@ -15,6 +15,35 @@ export function descriptionToneOf(question: Question): Tone | "" {
     mostSevereTone(hints.map((h) => h.tone)) ||
     normalizeTone((question as { descriptionTone?: unknown }).descriptionTone)
   );
+}
+
+/** [text property, tone property] pairs that the JSON writes as one `{ text, tone }` object. */
+const TONED = [
+  ["description", "descriptionTone"],
+  ["hint", "hintTone"],
+] as const;
+
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  !!v && typeof v === "object" && !Array.isArray(v);
+
+/**
+ * Reads `description: { text, tone }` and `hint: { text, tone }` (a localized
+ * text may sit in `text`) into the text and tone properties. A localized
+ * string ({ default, fa }) has neither key, so it is left alone.
+ */
+export function splitToneJson<T>(json: T, type: string): T {
+  if (!isPlainObject(json)) return json;
+  let out: Record<string, unknown> | undefined;
+  for (const [textKey, toneKey] of TONED) {
+    const value = json[textKey];
+    if (!isPlainObject(value) || !("text" in value || "tone" in value)) continue;
+    if (!Serializer.findProperty(type, toneKey)) continue;
+    out ??= { ...json };
+    delete out[textKey];
+    if (value.text !== undefined) out[textKey] = value.text;
+    if (value.tone !== undefined) out[toneKey] = value.tone;
+  }
+  return (out ?? json) as T;
 }
 
 let registered = false;
@@ -57,6 +86,23 @@ export default function registerDescriptionTones(): void {
       (obj.locOwner as { updateElementCss?: (r?: boolean) => void } | undefined)?.updateElementCss?.(true);
     },
   });
+
+  // JSON: `description` and `hint` carry their tone as `{ text, tone }`
+  const onSerializing = Serializer.onSerializingProperty;
+  Serializer.onSerializingProperty = (obj, prop, value, result) => {
+    const pair = TONED.find(([, toneKey]) => toneKey === prop.name);
+    if (!pair) return onSerializing ? onSerializing(obj, prop, value, result) : false;
+    const text = result[pair[0]];
+    result[pair[0]] = text === undefined ? { tone: value } : { text, tone: value };
+    return true;
+  };
+  const jsonProto = JsonObject.prototype as unknown as {
+    toObjectCore: (json: unknown, obj: { getType?: () => string }, options?: unknown) => void;
+  };
+  const toObjectCore = jsonProto.toObjectCore;
+  jsonProto.toObjectCore = function (this: unknown, json, obj, options) {
+    toObjectCore.call(this, obj.getType ? splitToneJson(json, obj.getType()) : json, obj, options);
+  };
 
   const proto = Question.prototype as unknown as {
     onCalcCssClasses: (classes: { description?: string }) => void;
