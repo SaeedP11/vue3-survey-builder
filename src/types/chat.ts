@@ -1,5 +1,6 @@
 import type { Question } from "survey-core";
 import type { Component } from "vue";
+import type { Tone } from "../utils/tones";
 
 export type MessageSender = "bot" | "user" | "system";
 
@@ -12,6 +13,8 @@ export interface ChatMessage {
   hint?: boolean;
   /** A hint of the option the user picked: shown under their answer bubble. */
   answerHint?: boolean;
+  /** The colour of a hint note; absent for the default look. */
+  tone?: Tone | "";
   questionName?: string;
   questionType?: string;
   value?: unknown;

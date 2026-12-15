@@ -6,6 +6,7 @@ import { useSurveyChat } from "../../src/composables/useSurveyChat";
 import { chatQuestionRegistry, ChatQuestionRegistry } from "../../src/components/chat/registry";
 import "../../src/utils/surveyProperties";
 import registerOptionHints from "../../src/utils/registerOptionHints";
+import registerDescriptionTones from "../../src/utils/registerDescriptionTones";
 import "../../src/components/chat/registerBuiltInQuestions";
 import ChatInputCheckbox from "../../src/components/chat/questions/ChatInputCheckbox.vue";
 import SurveyChat from "../../src/components/chat/SurveyChat.vue";
@@ -15,6 +16,7 @@ import SurveyChatInline from "../../src/components/chat/SurveyChatInline.vue";
 import { defineComponent, h } from "vue";
 
 registerOptionHints();
+registerDescriptionTones();
 
 describe("useSurveyChat composable", () => {
   const sampleSurveyJson = {
@@ -168,6 +170,29 @@ describe("useSurveyChat composable", () => {
     await flush();
     await quiet.submitAnswer(quiet.activeQuestion.value!, "no");
     expect(quiet.messages.value.some((m) => m.hint)).toBe(false);
+  });
+
+  test("description and option hint notes carry their tone", async () => {
+    const chat = useSurveyChat(
+      new Model({
+        elements: [
+          {
+            type: "radiogroup",
+            name: "q1",
+            title: "Q",
+            description: "Guide",
+            descriptionTone: "info",
+            choices: [{ value: "yes", hint: "Refer", hintTone: "danger" }, { value: "no" }],
+          },
+        ],
+      }),
+      { persona: { typingSpeedMs: 0 } },
+    );
+    chat.start();
+    await flush();
+    expect(chat.messages.value[1]).toMatchObject({ hint: true, tone: "info" });
+    await chat.submitAnswer(chat.activeQuestion.value!, "yes");
+    expect(chat.messages.value.find((m) => m.answerHint)).toMatchObject({ text: "Refer", tone: "danger" });
   });
 
   test("showCompletedPage: false leaves out the closing bot message", async () => {

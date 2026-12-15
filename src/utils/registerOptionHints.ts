@@ -1,22 +1,35 @@
 import { Helpers, QuestionSelectBase, Serializer } from "survey-core";
+import { mostSevereTone, normalizeTone, type Tone } from "./tones";
+
+export interface OptionHint {
+  text: string;
+  /** The hint's colour, "" for the default look. */
+  tone: Tone | "";
+}
 
 /**
  * The hints of the options a respondent has picked in a choice question
  * (radio group, checkboxes, dropdown, tag box), in the order of the choices.
  * An option without a hint adds nothing.
  */
-export function selectedOptionHints(question: QuestionSelectBase): string[] {
+export function selectedOptionHintItems(question: QuestionSelectBase): OptionHint[] {
   const value = question.value;
   if (value === undefined || value === null || value === "") return [];
   const picked = Array.isArray(value) ? value : [value];
-  const hints: string[] = [];
+  const hints: OptionHint[] = [];
   for (const item of question.visibleChoices) {
-    const hint = String((item as { hint?: unknown }).hint ?? "").trim();
-    if (hint && picked.some((v) => Helpers.isTwoValueEquals(v, item.value))) {
-      hints.push(hint);
+    const { hint, hintTone } = item as { hint?: unknown; hintTone?: unknown };
+    const text = String(hint ?? "").trim();
+    if (text && picked.some((v) => Helpers.isTwoValueEquals(v, item.value))) {
+      hints.push({ text, tone: normalizeTone(hintTone) });
     }
   }
   return hints;
+}
+
+/** The texts of {@link selectedOptionHintItems}. */
+export function selectedOptionHints(question: QuestionSelectBase): string[] {
+  return selectedOptionHintItems(question).map((h) => h.text);
 }
 
 type HintedQuestion = QuestionSelectBase & { __optionHints?: boolean };
@@ -34,10 +47,17 @@ function attachHints(question: HintedQuestion): void {
   };
 
   // SurveyJS shows a description only when the question's own one is set
+  let shownTone: Tone | "" = "";
   const refresh = () => {
-    question.hasDescription =
-      !!question.description || selectedOptionHints(question).length > 0;
+    const hints = selectedOptionHintItems(question);
+    question.hasDescription = !!question.description || hints.length > 0;
     description.strChanged();
+    // the description's colour follows the hints shown (see registerDescriptionTones)
+    const tone = mostSevereTone(hints.map((h) => h.tone));
+    if (tone !== shownTone) {
+      shownTone = tone;
+      question.updateElementCss(true);
+    }
   };
   question.registerPropertyChangedHandlers(["value"], refresh, "optionHints");
   refresh();

@@ -2,7 +2,8 @@ import { ref, computed, nextTick, shallowRef, type Ref } from "vue";
 import { Model, type Question, type QuestionSelectBase, type SurveyModel } from "survey-core";
 import type { ChatMessage, SurveyChatOptions } from "../types/chat";
 import { chatQuestionRegistry } from "../components/chat/registry";
-import { selectedOptionHints } from "../utils/registerOptionHints";
+import { selectedOptionHintItems } from "../utils/registerOptionHints";
+import { normalizeTone } from "../utils/tones";
 
 export function useSurveyChat(
   surveyInput: SurveyModel | Ref<SurveyModel> | object,
@@ -92,6 +93,7 @@ export function useSurveyChat(
         timestamp: Date.now(),
         text: questionDescription,
         hint: true,
+        tone: normalizeTone((question as { descriptionTone?: unknown }).descriptionTone),
       });
     }
 
@@ -160,14 +162,15 @@ export function useSurveyChat(
 
     // The hints of the options picked, as notes under the answer
     if ("visibleChoices" in question) {
-      for (const hint of selectedOptionHints(question as QuestionSelectBase)) {
+      for (const hint of selectedOptionHintItems(question as QuestionSelectBase)) {
         messages.value.push({
           id: `bot-hint-${question.name}-${Date.now()}-${messages.value.length}`,
           sender: "bot",
           timestamp: Date.now(),
-          text: hint.replace(/&/g, "&amp;").replace(/</g, "&lt;"),
+          text: hint.text.replace(/&/g, "&amp;").replace(/</g, "&lt;"),
           hint: true,
           answerHint: true,
+          tone: hint.tone,
         });
       }
     }

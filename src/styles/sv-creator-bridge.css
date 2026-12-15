@@ -112,3 +112,48 @@
 .sv-popup__body-header {
   font-family: var(--sjs-font-family) !important;
 }
+
+/* Coloured question descriptions and option hints (descriptionTone / hintTone). */
+.fb-tone {
+  padding: 0.4em 0.75em;
+  border-inline-start: 3px solid var(--fb-tone-border);
+  border-radius: var(--radius-formbilder, 4px);
+  background: var(--fb-tone-bg);
+  color: var(--fb-tone-fg) !important;
+}
+.fb-tone--info {
+  --fb-tone-border: #3b82f6;
+  --fb-tone-bg: #eff6ff;
+  --fb-tone-fg: #1e40af;
+}
+.fb-tone--success {
+  --fb-tone-border: #10b981;
+  --fb-tone-bg: #ecfdf5;
+  --fb-tone-fg: #065f46;
+}
+.fb-tone--warning {
+  --fb-tone-border: #f59e0b;
+  --fb-tone-bg: #fffbeb;
+  --fb-tone-fg: #92400e;
+}
+.fb-tone--danger {
+  --fb-tone-border: #ef4444;
+  --fb-tone-bg: #fef2f2;
+  --fb-tone-fg: #991b1b;
+}
+.dark .fb-tone--info {
+  --fb-tone-bg: rgb(59 130 246 / 0.15);
+  --fb-tone-fg: #bfdbfe;
+}
+.dark .fb-tone--success {
+  --fb-tone-bg: rgb(16 185 129 / 0.15);
+  --fb-tone-fg: #a7f3d0;
+}
+.dark .fb-tone--warning {
+  --fb-tone-bg: rgb(245 158 11 / 0.15);
+  --fb-tone-fg: #fde68a;
+}
+.dark .fb-tone--danger {
+  --fb-tone-bg: rgb(239 68 68 / 0.15);
+  --fb-tone-fg: #fecaca;
+}

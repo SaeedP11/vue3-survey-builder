@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from "vue";
 import type { SurveyModel } from "survey-core";
-import { ArrowRight, Send, Pencil, Bot, User, AlertCircle, RefreshCw, Info } from "lucide-vue-next";
+import { ArrowRight, Send, Pencil, Bot, User, AlertCircle, RefreshCw, Info, CircleCheck, TriangleAlert, OctagonAlert } from "lucide-vue-next";
 import type { ChatBotPersona } from "../../types/chat";
 import { useSurveyChat } from "../../composables/useSurveyChat";
 import { chatQuestionRegistry } from "./registry";
@@ -38,6 +38,39 @@ const emit = defineEmits<{
 
 const { t, locale } = useLocalI18n(chat);
 const { isDark } = useColorMode();
+// Classes are spelled out in full so Tailwind finds them.
+const noteTones = {
+  default: {
+    icon: Info,
+    text: "text-slate-500 dark:text-slate-400",
+    iconColor: "text-amber-500 dark:text-amber-400",
+    border: "border-amber-300 dark:border-amber-500/60",
+  },
+  info: {
+    icon: Info,
+    text: "text-blue-700 dark:text-blue-300",
+    iconColor: "text-blue-500 dark:text-blue-400",
+    border: "border-blue-300 dark:border-blue-500/60",
+  },
+  success: {
+    icon: CircleCheck,
+    text: "text-emerald-700 dark:text-emerald-300",
+    iconColor: "text-emerald-500 dark:text-emerald-400",
+    border: "border-emerald-300 dark:border-emerald-500/60",
+  },
+  warning: {
+    icon: TriangleAlert,
+    text: "text-amber-700 dark:text-amber-300",
+    iconColor: "text-amber-500 dark:text-amber-400",
+    border: "border-amber-300 dark:border-amber-500/60",
+  },
+  danger: {
+    icon: OctagonAlert,
+    text: "text-rose-700 dark:text-rose-300",
+    iconColor: "text-rose-500 dark:text-rose-400",
+    border: "border-rose-300 dark:border-rose-500/60",
+  },
+} as const;
 const direction = computed(() => props.direction || localeDirection(locale.value));
 
 const effectiveSurvey = computed(() => props.model || props.json || {});
@@ -187,14 +220,27 @@ onMounted(() => {
       class="survey-chat-stream flex-1 overflow-y-auto p-4 space-y-3.5 scroll-smooth"
     >
       <template v-for="(msg, idx) in messages" :key="msg.id">
-        <!-- Question hint (description): a muted note under the question, not a bubble -->
+        <!-- Question hint (description) or option hint: a muted note, coloured by its tone, not a bubble -->
         <div
           v-if="msg.sender === 'bot' && msg.hint"
-          class="flex items-start gap-1.5 w-fit max-w-[85%] text-[11px] leading-relaxed text-slate-500 dark:text-slate-400"
-          :class="msg.answerHint ? 'ml-auto -mt-2 pr-8.5' : 'pl-8.5 mr-auto'"
+          class="flex items-start gap-1.5 w-fit max-w-[85%] text-[11px] leading-relaxed"
+          :class="[
+            msg.answerHint ? 'ml-auto -mt-2 pr-8.5' : 'pl-8.5 mr-auto',
+            noteTones[msg.tone || 'default'].text,
+          ]"
         >
-          <Info class="w-3.5 h-3.5 shrink-0 mt-px text-amber-500 dark:text-amber-400" aria-hidden="true" />
-          <div dir="auto" class="border-s-2 border-amber-300 dark:border-amber-500/60 ps-2 break-words text-start" v-html="msg.text"></div>
+          <component
+            :is="noteTones[msg.tone || 'default'].icon"
+            class="w-3.5 h-3.5 shrink-0 mt-px"
+            :class="noteTones[msg.tone || 'default'].iconColor"
+            aria-hidden="true"
+          />
+          <div
+            dir="auto"
+            class="border-s-2 ps-2 break-words text-start"
+            :class="noteTones[msg.tone || 'default'].border"
+            v-html="msg.text"
+          ></div>
         </div>
 
         <!-- Bot Message Bubble -->

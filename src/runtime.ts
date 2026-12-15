@@ -10,6 +10,7 @@
  */
 import registerChartQuestion from "./utils/registerChartQuestion";
 import registerOptionHints from "./utils/registerOptionHints";
+import registerDescriptionTones from "./utils/registerDescriptionTones";
 import { patchSurveyComponents } from "./utils/patchSurveyComponents";
 import registerPersianDatePicker from "./utils/registerPersianDatePicker";
 import useScrollToError from "./composables/useScrollToError";
@@ -28,6 +29,7 @@ const ChatSurvey = SurveyChat;
 
 registerChartQuestion();
 registerOptionHints();
+registerDescriptionTones();
 patchSurveyComponents();
 registerPersianDatePicker();
 

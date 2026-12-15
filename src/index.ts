@@ -10,6 +10,7 @@ import RenderResult from "./components/RenderResult.vue";
 import SurveyResult from "./components/templates/SurveyResult.vue";
 import registerChartQuestion from "./utils/registerChartQuestion";
 import registerOptionHints from "./utils/registerOptionHints";
+import registerDescriptionTones from "./utils/registerDescriptionTones";
 import registerChartQuestionDesigner from "./utils/registerChartQuestionDesigner";
 import { patchSurveyComponents } from "./utils/patchSurveyComponents";
 import SurveyChat from "./components/chat/SurveyChat.vue";
@@ -28,6 +29,7 @@ const ChatSurvey = SurveyChat;
 // and every survey rendered with this library know it from import
 registerChartQuestion();
 registerOptionHints();
+registerDescriptionTones();
 registerChartQuestionDesigner();
 patchSurveyComponents();
 registerPersianDatePicker();

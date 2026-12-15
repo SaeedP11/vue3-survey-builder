@@ -170,6 +170,32 @@ changes. In chat mode they follow the answer as muted notes. A hint is plain
 text and is not translated: a survey in several languages keeps one hint per
 choice.
 
+### Description and hint colours
+
+A question's description and an option's hint can take a colour with a tone:
+`info`, `success`, `warning` or `danger`. Without one they keep the default
+look. The designer has a "Description color" dropdown in a question's General
+panel and a "Hint color" one in each choice's panel.
+
+```json
+{
+  "type": "radiogroup",
+  "name": "cyanosis",
+  "description": "Doctor's guide: look at the lips",
+  "descriptionTone": "info",
+  "choices": [
+    { "value": "yes", "text": "Yes", "hint": "Refer today", "hintTone": "danger" },
+    { "value": "no", "text": "No" }
+  ]
+}
+```
+
+In classic mode the tone becomes `fb-tone fb-tone--<tone>` classes on the
+description (styled in the library's stylesheet, light and dark). The
+description follows the most severe tone among the hints shown with it, so a
+picked "danger" hint turns the whole note red until the answer changes. In chat
+mode each note takes the tone's colour and icon.
+
 ### 💬 Chat Mode: Conversational Surveys
 
 Run any survey schema as a mobile-responsive, conversational chat flow. Available in both full and runtime builds.
