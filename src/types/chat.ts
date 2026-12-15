@@ -10,6 +10,8 @@ export interface ChatMessage {
   text?: string;
   /** A question's description: rendered as a muted hint note, not a bot bubble */
   hint?: boolean;
+  /** A hint of the option the user picked: shown under their answer bubble. */
+  answerHint?: boolean;
   questionName?: string;
   questionType?: string;
   value?: unknown;

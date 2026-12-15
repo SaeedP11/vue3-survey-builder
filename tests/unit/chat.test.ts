@@ -148,7 +148,7 @@ describe("useSurveyChat composable", () => {
     await flush();
     const [, answer, hint, nextQuestion] = chat.messages.value;
     expect(answer.sender).toBe("user");
-    expect(hint).toMatchObject({ sender: "bot", hint: true, text: "Needs &lt;b>cardiac&lt;/b> care" });
+    expect(hint).toMatchObject({ sender: "bot", hint: true, answerHint: true, text: "Needs &lt;b>cardiac&lt;/b> care" });
     expect(nextQuestion.questionName).toBe("next");
 
     // an option without a hint adds no note

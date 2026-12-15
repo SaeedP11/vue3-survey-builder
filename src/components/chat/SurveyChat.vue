@@ -190,7 +190,8 @@ onMounted(() => {
         <!-- Question hint (description): a muted note under the question, not a bubble -->
         <div
           v-if="msg.sender === 'bot' && msg.hint"
-          class="flex items-start gap-1.5 pl-8.5 mr-auto w-fit max-w-[85%] text-[11px] leading-relaxed text-slate-500 dark:text-slate-400"
+          class="flex items-start gap-1.5 w-fit max-w-[85%] text-[11px] leading-relaxed text-slate-500 dark:text-slate-400"
+          :class="msg.answerHint ? 'ml-auto -mt-2 pr-8.5' : 'pl-8.5 mr-auto'"
         >
           <Info class="w-3.5 h-3.5 shrink-0 mt-px text-amber-500 dark:text-amber-400" aria-hidden="true" />
           <div dir="auto" class="border-s-2 border-amber-300 dark:border-amber-500/60 ps-2 break-words text-start" v-html="msg.text"></div>

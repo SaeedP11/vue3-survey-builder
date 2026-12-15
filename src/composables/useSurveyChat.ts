@@ -167,6 +167,7 @@ export function useSurveyChat(
           timestamp: Date.now(),
           text: hint.replace(/&/g, "&amp;").replace(/</g, "&lt;"),
           hint: true,
+          answerHint: true,
         });
       }
     }
