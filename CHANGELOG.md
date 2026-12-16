@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.19.0] - 2026-12-16
+
 ### Added
 - Tones: a question's `description` and a choice's `hint` take a colour (`info`, `success`, `warning` or `danger`), written in the JSON as `{ "text": "…", "tone": "info" }` (the old `descriptionTone` / `hintTone` keys still load), shown in classic mode and as the notes in chat mode. Both are in the designer; without one the look is unchanged.
 - Option hints: every choice of a radio group, checkboxes, dropdown or tag box has a `hint`, edited in the choice's panel in the designer. While the option is picked, its hint shows under the question (classic mode) or as a note under the answer (chat mode).
