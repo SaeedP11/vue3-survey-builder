@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.21.0] - 2026-12-20
+
+### Added
+- Guide image: every question takes a `guideImage` (with `guideImageAlt`), edited in the designer with the file field (upload or link, with a preview). It shows between the question and its answer in classic mode and in the question's bubble in chat mode.
+- `uploadFile` gets an `onProgress(percent)` second argument, and the builder shows a progress toast while a designer image uploads (and an error toast if it fails).
+
 ## [3.20.0] - 2026-12-20
 
 ### Added
