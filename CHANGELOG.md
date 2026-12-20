@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.20.0] - 2026-12-20
+
+### Added
+- `FormBuilder` takes an `uploadFile(file) => Promise<string>` prop. Images picked in the designer (logo, image question, image-picker choice, result image) go through it and the form keeps the returned URL, instead of embedding a data URL in the JSON, which pushed saved schemas past request size limits. Without it nothing changes (embedded, up to 1 MB).
+
 ## [3.19.0] - 2026-12-16
 
 ### Added
