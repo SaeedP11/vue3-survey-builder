@@ -6,5 +6,7 @@
   "aiAssistant": "AI assistant",
   "iconSearchPlaceholder": "Search icons...",
   "formatJson": "Format JSON",
-  "chatPreview": "Chat preview"
+  "chatPreview": "Chat preview",
+  "uploadProgress": "Uploading {name}",
+  "uploadFailed": "Upload failed: {name}"
 }

@@ -157,3 +157,17 @@
   --fb-tone-bg: rgb(239 68 68 / 0.15);
   --fb-tone-fg: #fecaca;
 }
+
+/* A question's guide image (guideImage), between its title and its answer. */
+.fb-guide-image {
+  margin: 0.5rem 0 0.75rem;
+}
+.fb-guide-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 22rem;
+  height: auto;
+  margin-inline: auto;
+  object-fit: contain;
+  border-radius: var(--radius-formbilder, 4px);
+}

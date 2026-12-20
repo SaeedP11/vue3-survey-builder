@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import SurveyResultEditorModal from "./SurveyResultEditorModal.vue";
 import SurveyResultRequiredToast from "./SurveyResultRequiredToast.vue";
+import UploadProgressToast, { type UploadState } from "./UploadProgressToast.vue";
 import { initSurveyCreator } from "../provider/surveyCreator.ts";
 import { SurveyCreatorComponent } from "survey-creator-vue";
 import type { SurveyModel } from "survey-core";
@@ -31,8 +32,9 @@ const props = defineProps<{
    * Stores an image picked in the designer (logo, image question, image-picker choice, result
    * image) and returns the URL the form saves. Without it the image is embedded as a data URL in
    * the form JSON, which is why images are then capped at 1 MB. Read once, when the builder mounts.
+   * `onProgress` takes 0-100 as the transfer advances; the builder shows it in a progress toast.
    */
-  uploadFile?: (file: File) => Promise<string>;
+  uploadFile?: (file: File, onProgress?: (percent: number) => void) => Promise<string>;
 }>();
 const json = defineModel<object>("json");
 registerJsonEditor();
@@ -41,14 +43,28 @@ const { locale } = useI18n();
 const direction = computed(() => props.dir ?? localeDirection(locale.value));
 immediateWatch([direction], () => (creator.isRTL = direction.value === "rtl"));
 useJsonFormatAction(creator);
+const uploadState = ref<UploadState | null>(null);
+let uploadToastTimer: ReturnType<typeof setTimeout> | undefined;
 if (props.uploadFile) {
   const upload = props.uploadFile;
   creator.onUploadFile.add((_sender, options) => {
     const file = options.files?.[0] as File | undefined;
     if (!file) return options.callback("error");
-    upload(file).then(
-      (url) => options.callback("success", url),
-      () => options.callback("error"),
+    clearTimeout(uploadToastTimer);
+    const state: UploadState = { name: file.name, percent: null };
+    uploadState.value = state;
+    upload(file, (percent) => {
+      if (uploadState.value === state) uploadState.value = { ...state, percent };
+    }).then(
+      (url) => {
+        options.callback("success", url);
+        if (uploadState.value?.name === state.name) uploadState.value = null;
+      },
+      () => {
+        options.callback("error");
+        uploadState.value = { name: file.name, percent: null, failed: true };
+        uploadToastTimer = setTimeout(() => (uploadState.value = null), 6000);
+      },
     );
   });
 }
@@ -139,6 +155,7 @@ function restartPreview() {
       :open="showRequiredToast"
       @close="showRequiredToast = false"
     />
+    <UploadProgressToast :upload="uploadState" @close="uploadState = null" />
     <SurveyCreatorComponent :model="creator" />
     <!-- `.svd-simulator-content .sd-root-modern .sv-scroll__wrapper` The place where the preview is displayed -->
     <Teleport

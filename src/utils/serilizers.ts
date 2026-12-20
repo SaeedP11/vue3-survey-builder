@@ -19,3 +19,9 @@ for (const code of ["en", "fa"] as const) {
   const pv = (locale.pv ??= {});
   for (const [value, label] of Object.entries(toneStrings[code].pv)) pv[value] ??= label;
 }
+
+// The designer's labels for the guide image of a question (see registerGuideImage)
+editorLocalization.getLocale("en").pe.guideImage = "Guide image";
+editorLocalization.getLocale("en").pe.guideImageAlt = "Guide image description";
+editorLocalization.getLocale("fa").pe.guideImage = "تصویر راهنما";
+editorLocalization.getLocale("fa").pe.guideImageAlt = "توضیح تصویر راهنما";

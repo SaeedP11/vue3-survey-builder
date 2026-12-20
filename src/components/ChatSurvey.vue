@@ -9,6 +9,7 @@ import localeDirection from "../utils/localeDirection";
 import DOMPurify from "dompurify";
 import PersianDateTimePicker from "./PersianDateTimePicker.vue";
 import RenderResult from "./RenderResult.vue";
+import { guideImageAltOf, guideImageOf } from "../utils/registerGuideImage";
 import {
   AlertCircle,
   ArrowRight,
@@ -671,6 +672,15 @@ const composerPlaceholder = computed(() => {
                   "
                 />
 
+                <!-- Guide image -->
+                <img
+                  v-if="guideImageOf(msg.question)"
+                  :src="guideImageOf(msg.question)"
+                  :alt="guideImageAltOf(msg.question)"
+                  loading="lazy"
+                  class="mt-2.5 mx-auto block max-h-72 max-w-full rounded-lg object-contain"
+                  @error="($event.target as HTMLElement).remove()"
+                />
               </div>
             </div>
           </div>

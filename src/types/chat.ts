@@ -15,6 +15,9 @@ export interface ChatMessage {
   answerHint?: boolean;
   /** The colour of a hint note; absent for the default look. */
   tone?: Tone | "";
+  /** The question's guide image, shown in its bubble */
+  image?: string;
+  imageAlt?: string;
   questionName?: string;
   questionType?: string;
   value?: unknown;

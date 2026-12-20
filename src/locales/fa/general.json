@@ -6,5 +6,7 @@
   "aiAssistant": "دستیار هوش مصنوعی",
   "iconSearchPlaceholder": "جستجوی آیکون...",
   "formatJson": "مرتب‌سازی JSON",
-  "chatPreview": "پیش‌نمایش چت"
+  "chatPreview": "پیش‌نمایش چت",
+  "uploadProgress": "در حال بارگذاری {name}",
+  "uploadFailed": "بارگذاری ناموفق بود: {name}"
 }

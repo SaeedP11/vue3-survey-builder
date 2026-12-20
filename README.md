@@ -110,7 +110,17 @@ the URL the form keeps:
 />
 ```
 
-It is read once, when the builder mounts.
+It also gets an `onProgress(percent)` callback (0-100) as a second argument; while an
+upload runs the builder shows its progress in a toast (an indeterminate bar until the
+first value). It is read once, when the builder mounts.
+
+#### Guide image
+
+Every question has a **Guide image** in the designer (with a description for screen readers):
+a picture that helps answer it, such as a body diagram or a pain scale. It is picked with
+SurveyJS's file field and goes through `uploadFile` like other designer images. The form JSON
+keeps `guideImage` and `guideImageAlt`; it shows between the question and its answer, and in
+a bubble in chat mode.
 
 #### External variables (`variables`)
 
