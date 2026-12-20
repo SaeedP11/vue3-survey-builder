@@ -12,6 +12,13 @@ import ChatInputRanking from "./questions/ChatInputRanking.vue";
 import ChatInputImagePicker from "./questions/ChatInputImagePicker.vue";
 import ChatWidgetAdapter from "./questions/ChatWidgetAdapter.vue";
 
+const HISTORY_STRINGS = {
+  en: { signed: "✍️ Signed", oneFile: "📎 1 file", file: "file" },
+  fa: { signed: "✍️ امضا شد", oneFile: "📎 ۱ فایل", file: "فایل" },
+};
+const historyStrings = (question: Question) =>
+  String((question?.survey as { locale?: string } | undefined)?.locale ?? "").startsWith("fa") ? HISTORY_STRINGS.fa : HISTORY_STRINGS.en;
+
 /** The choice texts of a multi-select answer, never the stored keys; a dash for none */
 function formatChoices(val: unknown, question: Question): string {
   const values = Array.isArray(val) ? val : val == null || val === "" ? [] : [val];
@@ -34,7 +41,10 @@ export function registerBuiltInChatQuestions(): void {
   chatQuestionRegistry.register("boolean", {
     component: ChatInputBoolean,
     placement: "inline",
-    formatHistoryDisplay: (val) => (val ? "Yes" : "No"),
+    formatHistoryDisplay: (val, question) => {
+      const q = question as Question & { labelTrue?: string; labelFalse?: string };
+      return val ? q?.labelTrue || "Yes" : q?.labelFalse || "No";
+    },
   });
 
   // Multiple choice
@@ -70,22 +80,23 @@ export function registerBuiltInChatQuestions(): void {
   chatQuestionRegistry.register("file", {
     component: ChatInputFile,
     placement: "inline",
-    formatHistoryDisplay: (val) => {
+    formatHistoryDisplay: (val, question) => {
+      const strings = historyStrings(question);
       if (Array.isArray(val)) {
-        return val.map((f: any) => `📎 ${f.name || "file"}`).join(", ");
+        return val.map((f: any) => `📎 ${f.name || strings.file}`).join(", ");
       }
-      return "📎 1 file";
+      return strings.oneFile;
     },
   });
   chatQuestionRegistry.register("signaturepad", {
     component: ChatInputSignature,
     placement: "inline",
-    formatHistoryDisplay: () => "✍️ Signed",
+    formatHistoryDisplay: (_val, question) => historyStrings(question).signed,
   });
   chatQuestionRegistry.register("signature", {
     component: ChatInputSignature,
     placement: "inline",
-    formatHistoryDisplay: () => "✍️ Signed",
+    formatHistoryDisplay: (_val, question) => historyStrings(question).signed,
   });
 
   // Tabular & Structural

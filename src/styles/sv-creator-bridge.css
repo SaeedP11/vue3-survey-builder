@@ -171,3 +171,12 @@
   object-fit: contain;
   border-radius: var(--radius-formbilder, 4px);
 }
+.fb-guide-image__error {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed currentColor;
+  border-radius: var(--radius-formbilder, 4px);
+  font-size: 0.8125rem;
+  opacity: 0.7;
+  text-align: center;
+}

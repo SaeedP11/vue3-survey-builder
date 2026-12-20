@@ -122,6 +122,15 @@ SurveyJS's file field and goes through `uploadFile` like other designer images. 
 keeps `guideImage` and `guideImageAlt`; it shows between the question and its answer, and in
 a bubble in chat mode.
 
+The stored value is whatever `uploadFile` returns for the `guideImage` property, so a host
+whose links expire can store a file id instead and turn it into addresses when the form is
+shown with `setGuideImageResolver` (also exported from `/runtime`). The resolver returns one
+address or a list, tried in order until one loads:
+
+```ts
+setGuideImageResolver((value) => [`/files/${value}?token=${currentToken()}`]);
+```
+
 #### External variables (`variables`)
 
 Pass a dictionary of contextual variables (`:variables="{ role: 'doctor' }"`)

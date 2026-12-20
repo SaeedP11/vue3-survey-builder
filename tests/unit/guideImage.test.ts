@@ -1,15 +1,16 @@
 import { Model, Serializer, type Question } from "survey-core";
-import { describe, expect, test } from "vitest";
-import registerGuideImage, { guideImageOf } from "../../src/utils/registerGuideImage.ts";
+import { afterEach, describe, expect, test } from "vitest";
+import registerGuideImage, { guideImageOf, guideImageSourcesOf, setGuideImageResolver, type GuideImageSource } from "../../src/utils/registerGuideImage.ts";
 
 registerGuideImage();
 
+const flush = () => new Promise((resolve) => setTimeout(resolve));
 const survey = (question: object) => new Model({ elements: [{ type: "text", name: "q", ...question }] });
 const render = (q: Question) => {
   const root = document.createElement("div");
   root.innerHTML = '<div class="sd-question__header">Title</div><div class="sd-question__content"></div>';
   document.body.appendChild(root);
-  q.afterRenderQuestionElement(root);
+  q.afterRender(root);
   return root;
 };
 
@@ -46,5 +47,43 @@ describe("guide image", () => {
 
   test("a question without one draws nothing", () => {
     expect(render(survey({}).getQuestionByName("q")).querySelector("[data-fb-guide-image]")).toBeNull();
+  });
+
+  describe("with a resolver", () => {
+    afterEach(() => setGuideImageResolver(undefined));
+
+    test("turns a stored id into the addresses to try, dropping unsafe ones", () => {
+      setGuideImageResolver((id) => [`https://files.example/${id}`, "javascript:alert(1)", `https://files.example/${id}`]);
+      expect(guideImageSourcesOf({ guideImage: "abc" })).toEqual(["https://files.example/abc"]);
+      expect(guideImageSourcesOf({ guideImage: "" })).toEqual([]);
+    });
+
+    test("uses the stored value when the resolver has nothing", () => {
+      setGuideImageResolver(() => undefined);
+      expect(guideImageOf({ guideImage: "https://cdn.example/a.png" })).toBe("https://cdn.example/a.png");
+    });
+
+    test("moves on to the next address when one fails, then shows the note", async () => {
+      setGuideImageResolver((id) => [`https://one.example/${id}`, `https://two.example/${id}`]);
+      const q = survey({ guideImage: "abc" }).getQuestionByName("q");
+      const img = render(q).querySelector<HTMLImageElement>("[data-fb-guide-image] img")!;
+      await flush();
+      expect(img.getAttribute("src")).toBe("https://one.example/abc");
+      img.dispatchEvent(new Event("error"));
+      await flush();
+      expect(img.getAttribute("src")).toBe("https://two.example/abc");
+      img.dispatchEvent(new Event("error"));
+      await flush();
+      expect(document.querySelector(".fb-guide-image__error")).toBeTruthy();
+    });
+
+    test("a source can fetch the image itself, and a failed fetch falls through to the next", async () => {
+      const sources: GuideImageSource[] = [async () => { throw new Error("401"); }, async () => "blob:https://app.example/1", "https://two.example/x"];
+      setGuideImageResolver(() => sources);
+      const q = survey({ guideImage: "abc" }).getQuestionByName("q");
+      const img = render(q).querySelector<HTMLImageElement>("[data-fb-guide-image] img")!;
+      await flush();
+      expect(img.getAttribute("src")).toBe("blob:https://app.example/1");
+    });
   });
 });

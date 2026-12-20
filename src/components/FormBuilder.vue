@@ -33,8 +33,9 @@ const props = defineProps<{
    * image) and returns the URL the form saves. Without it the image is embedded as a data URL in
    * the form JSON, which is why images are then capped at 1 MB. Read once, when the builder mounts.
    * `onProgress` takes 0-100 as the transfer advances; the builder shows it in a progress toast.
+   * `context.property` names the property the file is for (`guideImage`, `logo`, ...).
    */
-  uploadFile?: (file: File, onProgress?: (percent: number) => void) => Promise<string>;
+  uploadFile?: (file: File, onProgress?: (percent: number) => void, context?: { property: string }) => Promise<string>;
 }>();
 const json = defineModel<object>("json");
 registerJsonEditor();
@@ -53,9 +54,13 @@ if (props.uploadFile) {
     clearTimeout(uploadToastTimer);
     const state: UploadState = { name: file.name, percent: null };
     uploadState.value = state;
-    upload(file, (percent) => {
-      if (uploadState.value === state) uploadState.value = { ...state, percent };
-    }).then(
+    upload(
+      file,
+      (percent) => {
+        if (uploadState.value === state) uploadState.value = { ...state, percent };
+      },
+      { property: String(options.propertyName ?? "") },
+    ).then(
       (url) => {
         options.callback("success", url);
         if (uploadState.value?.name === state.name) uploadState.value = null;

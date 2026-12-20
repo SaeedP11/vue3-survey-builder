@@ -4,7 +4,7 @@ import type { ChatMessage, SurveyChatOptions } from "../types/chat";
 import { chatQuestionRegistry } from "../components/chat/registry";
 import { selectedOptionHintItems } from "../utils/registerOptionHints";
 import { normalizeTone } from "../utils/tones";
-import { guideImageAltOf, guideImageOf } from "../utils/registerGuideImage";
+import { guideImageAltOf, guideImageSourcesOf } from "../utils/registerGuideImage";
 
 export function useSurveyChat(
   surveyInput: SurveyModel | Ref<SurveyModel> | object,
@@ -85,7 +85,7 @@ export function useSurveyChat(
       text: questionTitle,
       questionName: question.name,
       questionType: question.getType(),
-      image: guideImageOf(question) || undefined,
+      imageSources: guideImageSourcesOf(question),
       imageAlt: guideImageAltOf(question) || undefined,
     });
 

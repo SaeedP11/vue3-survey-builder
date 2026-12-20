@@ -43,6 +43,8 @@ export { SurveyComponent } from "survey-vue3-ui";
 export * from "./composables/useSurveyModel.ts";
 export * from "survey-core";
 
+export { setGuideImageResolver } from "./utils/registerGuideImage.ts";
+export type { GuideImageResolver } from "./utils/registerGuideImage.ts";
 export { provideIconPicker } from "./provider/iconPickerKey.ts";
 export type { IconPickerConfig } from "./provider/iconPickerKey.ts";
 export { provideResultDialogs } from "./provider/resultDialogsKey.ts";

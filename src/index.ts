@@ -42,6 +42,8 @@ export {
   useSurveyResultTemplate,
 } from "./provider/surveyResultTemplate.ts";
 
+export { setGuideImageResolver } from "./utils/registerGuideImage.ts";
+export type { GuideImageResolver } from "./utils/registerGuideImage.ts";
 export { provideIconPicker, useIconPicker } from "./provider/iconPickerKey.ts";
 export type { IconPickerConfig } from "./provider/iconPickerKey.ts";
 export { provideResultDialogs, useResultDialogs } from "./provider/resultDialogsKey.ts";

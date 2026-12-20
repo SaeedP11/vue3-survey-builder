@@ -6,6 +6,7 @@ import type { ChatBotPersona } from "../../types/chat";
 import { useSurveyChat } from "../../composables/useSurveyChat";
 import { chatQuestionRegistry } from "./registry";
 import { registerBuiltInChatQuestions } from "./registerBuiltInQuestions";
+import GuideImage from "./GuideImage.vue";
 import RenderResult from "../RenderResult.vue";
 import useLocalI18n from "../../composables/useLocalI18n";
 import useColorMode from "../../composables/useColorMode";
@@ -254,14 +255,7 @@ onMounted(() => {
           </div>
           <div dir="auto" class="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3.5 py-2.5 rounded-2xl rounded-tl-sm text-start min-w-0 text-xs leading-relaxed shadow-xs break-words">
             <div v-html="msg.text"></div>
-            <img
-              v-if="msg.image"
-              :src="msg.image"
-              :alt="msg.imageAlt || ''"
-              loading="lazy"
-              class="mt-2 mx-auto block max-h-72 max-w-full rounded-lg object-contain"
-              @error="($event.target as HTMLElement).remove()"
-            />
+            <GuideImage v-if="msg.imageSources?.length" :sources="msg.imageSources" :alt="msg.imageAlt" />
           </div>
         </div>
 
