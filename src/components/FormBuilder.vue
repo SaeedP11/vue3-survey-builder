@@ -27,6 +27,12 @@ const props = defineProps<{
   dir?: TextDirection;
   /** External variables (e.g. `{ role: 'doctor' }`) to evaluate conditions against in preview. */
   variables?: Record<string, unknown>;
+  /**
+   * Stores an image picked in the designer (logo, image question, image-picker choice, result
+   * image) and returns the URL the form saves. Without it the image is embedded as a data URL in
+   * the form JSON, which is why images are then capped at 1 MB. Read once, when the builder mounts.
+   */
+  uploadFile?: (file: File) => Promise<string>;
 }>();
 const json = defineModel<object>("json");
 registerJsonEditor();
@@ -35,6 +41,17 @@ const { locale } = useI18n();
 const direction = computed(() => props.dir ?? localeDirection(locale.value));
 immediateWatch([direction], () => (creator.isRTL = direction.value === "rtl"));
 useJsonFormatAction(creator);
+if (props.uploadFile) {
+  const upload = props.uploadFile;
+  creator.onUploadFile.add((_sender, options) => {
+    const file = options.files?.[0] as File | undefined;
+    if (!file) return options.callback("error");
+    upload(file).then(
+      (url) => options.callback("success", url),
+      () => options.callback("error"),
+    );
+  });
+}
 const showResult = ref(false);
 const result = ref({});
 const showRequiredToast = ref(false);

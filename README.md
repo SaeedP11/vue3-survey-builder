@@ -96,6 +96,22 @@ provideAiAssistantConfig({
 loads a new schema into the designer (automatically activating the designer
 tab and selecting the first question).
 
+#### Image uploads (`uploadFile`)
+
+By default an image picked in the designer (logo, image question, image-picker
+choice, result image) is embedded in the form JSON as a data URL, capped at 1 MB.
+Pass `uploadFile` to store it elsewhere; it receives the `File` and resolves to
+the URL the form keeps:
+
+```vue
+<FormBuilder
+  v-model:json="json"
+  :upload-file="async (file) => (await myStorage.upload(file)).url"
+/>
+```
+
+It is read once, when the builder mounts.
+
 #### External variables (`variables`)
 
 Pass a dictionary of contextual variables (`:variables="{ role: 'doctor' }"`)
