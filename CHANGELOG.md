@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.23.0] - 2026-12-21
+
+### Changed
+- Guide images are now **attachments**: `setAttachmentResolver` and the `AttachmentResolver` type replace `setGuideImageResolver` and `GuideImageResolver` (both old names stay as deprecated aliases for one release), and the stored keys are `attachments`, `attachmentImage` and `attachmentImageAlt` (were `guideImages`, `guideImage` and `guideImageAlt`). **Breaking for saved forms:** a form saved with the old keys does not show its images or documents; there is no migration.
+- The `fb-guide-*` classes and `data-fb-guide-*` attributes are `fb-attachment-*` and `data-fb-attachment-*`.
+
+## [3.22.0] - 2026-12-21
+
+### Added
+- A question can hold a gallery of images and documents (PDF, Word, Excel, PowerPoint, text, CSV), edited in the **Images & files** tab as two sections with a card grid each. Files go through `uploadFile` and the form keeps their ids, which `setGuideImageResolver` turns into addresses when shown. A document has Open (when a browser can show it) and Download.
+- With both kinds on a question, the form and the chat show an **Images** and a **Documents** heading.
+
 ## [3.21.0] - 2026-12-20
 
 ### Added
