@@ -157,7 +157,7 @@ export default function registerGuideImage(): void {
     name: "guideImage",
     displayName: "Guide image",
     type: "file",
-    category: "general",
+    category: "guideImages",
     // Superseded by the gallery: shown only on a question that already has one, so it can be kept or cleared
     visibleIf: (obj: { guideImage?: string }) => !!obj?.guideImage,
     visibleIndex: 4,
@@ -166,14 +166,14 @@ export default function registerGuideImage(): void {
     name: "guideImages",
     displayName: "Guide image gallery",
     type: "imageitemvalue[]",
-    category: "general",
+    category: "guideImages",
     visibleIndex: 3,
   });
   Serializer.addProperty("question", {
     name: "guideImageAlt",
     displayName: "Guide image description",
     type: "text",
-    category: "general",
+    category: "guideImages",
     visibleIf: (obj: { guideImage?: string }) => !!obj?.guideImage,
     visibleIndex: 5,
   });
