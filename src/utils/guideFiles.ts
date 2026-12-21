@@ -181,6 +181,6 @@ export async function actOnGuideFile(file: GuideFileItem, mode: "open" | "downlo
 /** The words on a document's actions, in the form's language. */
 export function guideFileStrings(locale: string | undefined) {
   return String(locale ?? "").startsWith("fa")
-    ? { open: "باز کردن", download: "دانلود", failed: "فایل باز نشد" }
-    : { open: "Open", download: "Download", failed: "The file could not be opened" };
+    ? { open: "باز کردن", download: "دانلود", failed: "فایل باز نشد", images: "تصاویر", documents: "اسناد" }
+    : { open: "Open", download: "Download", failed: "The file could not be opened", images: "Images", documents: "Documents" };
 }

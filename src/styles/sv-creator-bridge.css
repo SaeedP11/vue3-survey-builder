@@ -198,6 +198,14 @@
   text-align: center;
 }
 
+/* The name above a group of guide pictures or documents, drawn when a question has both. */
+.fb-guide-heading {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
 /* A question's guide documents: a row per file, under the pictures. */
 .fb-guide-files {
   display: flex;

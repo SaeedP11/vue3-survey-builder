@@ -7,6 +7,7 @@ import { useSurveyCreator } from "../provider/surveyCreator";
 import { guideGallery } from "../locales/index.ts";
 import { getGuideGalleryUploader, type GuideGalleryModel } from "../utils/guideGallery.ts";
 import {
+  GUIDE_DOCUMENT_ACCEPT,
   GUIDE_GALLERY_ACCEPT,
   formatFileSize,
   isolateLtr,
@@ -180,8 +181,25 @@ function onDrop(event: DragEvent) {
   addFiles(event.dataTransfer?.files);
 }
 
+/** Pictures and documents are two sections of one list: a card moves only among its own kind. */
+const isDocument = (card: Card) => !!card.fileName;
+const sections = computed(() =>
+  (["image", "document"] as const).map((kind) => ({
+    kind,
+    entries: cards.value.map((card, index) => ({ card, index })).filter(({ card }) => isDocument(card) === (kind === "document")),
+  })),
+);
+
+function pick(kind: "image" | "document") {
+  if (!input.value) return;
+  input.value.accept = kind === "image" ? "image/*" : GUIDE_DOCUMENT_ACCEPT;
+  input.value.click();
+}
+
 function move(index: number, by: -1 | 1) {
-  const to = index + by;
+  const kind = isDocument(cards.value[index]!);
+  let to = index + by;
+  while (to >= 0 && to < cards.value.length && isDocument(cards.value[to]!) !== kind) to += by;
   if (to < 0 || to >= cards.value.length) return;
   const list = [...cards.value];
   [list[index], list[to]] = [list[to]!, list[index]!];
@@ -235,8 +253,6 @@ const iconButton = `flex h-8 w-8 cursor-pointer items-center justify-center roun
   >
     <input ref="input" type="file" :accept="GUIDE_GALLERY_ACCEPT" multiple class="hidden" data-fb-gallery-input @change="onPick" />
 
-    <p class="m-0 mb-2 text-[12px] text-fb-fg-muted" aria-live="polite">{{ t("count", cards.length) }}</p>
-
     <button
       v-if="!cards.length"
       type="button"
@@ -254,9 +270,16 @@ const iconButton = `flex h-8 w-8 cursor-pointer items-center justify-center roun
       <span class="text-[12px] text-fb-fg-muted">{{ t("emptyHint") }}</span>
     </button>
 
-    <ul v-else class="m-0 grid list-none grid-cols-2 gap-3 p-0">
+    <section v-for="section in sections" v-else :key="section.kind" class="mb-5 last:mb-0" :data-fb-gallery-section="section.kind">
+      <h4 class="m-0 mb-2 flex items-center gap-2 text-[13px] font-semibold text-fb-fg">
+        {{ t(section.kind === "image" ? "imagesTitle" : "documentsTitle") }}
+        <span class="rounded-full bg-fb-surface-muted px-2 py-0.5 text-[11px] font-medium text-fb-fg-muted" aria-live="polite">{{
+          section.entries.length
+        }}</span>
+      </h4>
+      <ul class="m-0 grid list-none grid-cols-2 gap-3 p-0">
       <li
-        v-for="(card, index) in cards"
+        v-for="({ card, index }, position) in section.entries"
         :key="card.key"
         class="overflow-hidden rounded-lg border border-fb-border bg-fb-surface"
         data-fb-gallery-card
@@ -316,7 +339,7 @@ const iconButton = `flex h-8 w-8 cursor-pointer items-center justify-center roun
             type="text"
             dir="auto"
             :placeholder="t('descriptionPlaceholder')"
-            :aria-label="t('description', { n: index + 1 })"
+            :aria-label="t(section.kind === 'image' ? 'descriptionImage' : 'description', { n: position + 1 })"
             :disabled="!card.imageLink"
             :class="[
               'w-full min-w-0 rounded-md border border-fb-border bg-transparent px-2 py-1.5 text-[13px] text-fb-fg placeholder:text-fb-fg-muted disabled:opacity-50',
@@ -326,20 +349,20 @@ const iconButton = `flex h-8 w-8 cursor-pointer items-center justify-center roun
           />
           <div class="flex items-center justify-between">
             <div class="flex">
-              <button type="button" :class="iconButton" :disabled="index === 0" :aria-label="t('moveEarlier', { n: index + 1 })" @click="move(index, -1)">
+              <button type="button" :class="iconButton" :disabled="position === 0" :aria-label="t(section.kind === 'image' ? 'moveEarlierImage' : 'moveEarlier', { n: position + 1 })" @click="move(index, -1)">
                 <svg viewBox="0 0 24 24" class="h-4 w-4 rtl:-scale-x-100" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
               </button>
               <button
                 type="button"
                 :class="iconButton"
-                :disabled="index === cards.length - 1"
-                :aria-label="t('moveLater', { n: index + 1 })"
+                :disabled="position === section.entries.length - 1"
+                :aria-label="t(section.kind === 'image' ? 'moveLaterImage' : 'moveLater', { n: position + 1 })"
                 @click="move(index, 1)"
               >
                 <svg viewBox="0 0 24 24" class="h-4 w-4 rtl:-scale-x-100" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
               </button>
             </div>
-            <button type="button" :class="[iconButton, 'hover:text-red-600']" :aria-label="t('remove', { n: index + 1 })" @click="remove(index)">
+            <button type="button" :class="[iconButton, 'hover:text-red-600']" :aria-label="t(section.kind === 'image' ? 'removeImage' : 'remove', { n: position + 1 })" @click="remove(index)">
               <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                 <path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
               </svg>
@@ -355,12 +378,13 @@ const iconButton = `flex h-8 w-8 cursor-pointer items-center justify-center roun
             dragging ? 'border-fb-accent bg-fb-accent-soft' : 'border-fb-border-strong hover:border-fb-accent hover:bg-fb-accent-soft',
             ring,
           ]"
-          @click="input?.click()"
+          @click="pick(section.kind)"
         >
           <svg viewBox="0 0 24 24" class="h-6 w-6 text-fb-accent" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-          <span class="text-[13px] font-semibold">{{ t("add") }}</span>
+          <span class="text-[13px] font-semibold">{{ t(section.kind === "image" ? "addImage" : "add") }}</span>
         </button>
       </li>
-    </ul>
+      </ul>
+    </section>
   </div>
 </template>

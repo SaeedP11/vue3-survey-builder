@@ -40,6 +40,16 @@ describe("guide documents", () => {
     expect(guideFileItemsOf(q)).toMatchObject([{ name: "form.pdf", size: 245760, caption: "Request form" }]);
   });
 
+  test("with pictures and documents each group is named; a lone group is not", () => {
+    const both = render(survey({ guideImages: gallery }).getQuestionByName("q"));
+    expect([...both.querySelectorAll("[data-fb-guide-heading]")].map((el) => el.textContent)).toEqual(["Images", "Documents"]);
+    const order = [...both.children].map((el) => el.className);
+    expect(order.slice(1, 5)).toEqual(["fb-guide-heading", "fb-guide-image", "fb-guide-heading", "fb-guide-files"]);
+    document.body.innerHTML = "";
+    const alone = render(survey({ guideImages: [gallery[1]] }).getQuestionByName("q"));
+    expect(alone.querySelector("[data-fb-guide-heading]")).toBeNull();
+  });
+
   test("the file's name, type and size round-trip through the JSON", () => {
     const q = survey({ guideImages: gallery }).getQuestionByName("q");
     expect(q.toJSON().guideImages[1]).toMatchObject({ fileName: "form.pdf", fileType: "application/pdf", fileSize: 245760 });

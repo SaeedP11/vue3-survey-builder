@@ -12,7 +12,7 @@ import {
 } from "../../utils/guideFiles";
 
 /** A question's guide documents in a chat bubble: a row per file that opens it or saves it. */
-defineProps<{ items: GuideFileItem[] }>();
+defineProps<{ items: GuideFileItem[]; labelled?: boolean }>();
 const { t } = useLocalI18n(guideGallery);
 
 const badgeColor = {
@@ -32,7 +32,9 @@ const ring = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visi
 </script>
 
 <template>
-  <ul v-if="items.length" class="m-0 mt-2 flex list-none flex-col gap-1.5 p-0">
+  <div v-if="items.length" class="mt-2" data-fb-chat-files>
+  <p v-if="labelled" class="m-0 mb-1 text-[11px] font-semibold opacity-70">{{ t("documentsTitle") }}</p>
+  <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
     <li
       v-for="(file, index) in items"
       :key="index"
@@ -78,4 +80,5 @@ const ring = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visi
       </button>
     </li>
   </ul>
+  </div>
 </template>

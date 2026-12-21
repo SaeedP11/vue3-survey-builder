@@ -113,6 +113,7 @@ function paintItem(question: Question, item: GuideImageItem, stops: { stop: () =
 }
 
 const FILES_ATTR = "data-fb-guide-files";
+const HEADING_ATTR = "data-fb-guide-heading";
 
 const ICON_OPEN =
   '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h6v6m0-6-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
@@ -184,6 +185,7 @@ function paintFiles(question: Question, files: GuideFileItem[]): HTMLElement {
 function paint(question: Question, root: HTMLElement) {
   root.querySelector(`[${HOLDER_ATTR}]`)?.remove();
   root.querySelector(`[${FILES_ATTR}]`)?.remove();
+  root.querySelectorAll(`[${HEADING_ATTR}]`).forEach((el) => el.remove());
   loaders.get(root)?.forEach((loader) => loader.stop());
   loaders.delete(root);
   const items = guideImageItemsOf(question);
@@ -201,10 +203,24 @@ function paint(question: Question, root: HTMLElement) {
   }
   if (files.length) parts.push(paintFiles(question, files));
   if (!parts.length) return;
+  // With both kinds, each group is named; a lone group needs no label
+  const nodes: HTMLElement[] = [];
+  const words = guideFileStrings((question.survey as { locale?: string } | undefined)?.locale);
+  const names = [words.images, words.documents];
+  parts.forEach((part, i) => {
+    if (parts.length > 1) {
+      const heading = document.createElement("p");
+      heading.className = "fb-guide-heading";
+      heading.setAttribute(HEADING_ATTR, "");
+      heading.textContent = names[i]!;
+      nodes.push(heading);
+    }
+    nodes.push(part);
+  });
   // Between the title/description and the answer
   const header = root.querySelector(".sd-question__header");
-  if (header?.parentElement) header.after(...parts);
-  else root.querySelector(".sd-question__content")?.prepend(...parts);
+  if (header?.parentElement) header.after(...nodes);
+  else root.querySelector(".sd-question__content")?.prepend(...nodes);
 }
 
 let registered = false;

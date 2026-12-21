@@ -65,10 +65,10 @@ test("pictures are added, described, reordered and removed in the Images & files
   await cards.nth(1).getByRole("textbox").press("Tab");
   await expect(page.locator("[data-fb-guide-image] figcaption")).toHaveText(["Front", "Back"]);
 
-  await cards.nth(1).getByRole("button", { name: "Move file 2 earlier" }).click();
+  await cards.nth(1).getByRole("button", { name: "Move image 2 earlier" }).click();
   await expect(page.locator("[data-fb-guide-image] figcaption")).toHaveText(["Back", "Front"]);
 
-  await cards.nth(0).getByRole("button", { name: "Remove file 1" }).click();
+  await cards.nth(0).getByRole("button", { name: "Remove image 1" }).click();
   await expect(cards).toHaveCount(1);
   await expect(page.locator("[data-fb-guide-image] figcaption")).toHaveText(["Front"]);
 });
@@ -89,13 +89,22 @@ test("a document is attached, described and shown as a file next to the pictures
     { name: "a.png", mimeType: "image/png", buffer: png },
     { name: "notes.exe", mimeType: "application/x-msdownload", buffer: Buffer.from("MZ") },
   ]);
-  const cards = editor.locator("[data-fb-gallery-card]");
-  await expect(cards).toHaveCount(2);
-  await expect(cards.nth(0)).toContainText("lab-form.pdf");
+  // Pictures and documents sit in their own sections, each with its own add tile
+  const pictures = editor.locator('[data-fb-gallery-section="image"] [data-fb-gallery-card]');
+  const documents = editor.locator('[data-fb-gallery-section="document"] [data-fb-gallery-card]');
+  await expect(pictures).toHaveCount(1);
+  await expect(documents).toHaveCount(1);
+  await expect(editor.getByRole("heading", { name: /^Images/ })).toBeVisible();
+  await expect(editor.getByRole("heading", { name: /^Documents/ })).toBeVisible();
+  await expect(editor.getByRole("button", { name: "Add image" })).toBeVisible();
+  await expect(editor.getByRole("button", { name: "Add document" })).toBeVisible();
+  await expect(documents.first()).toContainText("lab-form.pdf");
   await expect(page.locator("[data-fb-guide-image] img")).toHaveCount(1);
+  // With both kinds the question names each group
+  await expect(page.locator("[data-fb-guide-heading]")).toHaveText(["Images", "Documents"]);
 
-  await cards.nth(0).getByRole("textbox").fill("Lab request form");
-  await cards.nth(0).getByRole("textbox").press("Tab");
+  await documents.first().getByRole("textbox").fill("Lab request form");
+  await documents.first().getByRole("textbox").press("Tab");
   const file = page.locator("[data-fb-guide-files] li.fb-guide-file");
   await expect(file).toHaveCount(1);
   await expect(file).toContainText("Lab request form");

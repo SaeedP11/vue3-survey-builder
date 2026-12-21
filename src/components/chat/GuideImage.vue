@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from "vue";
+import useLocalI18n from "../../composables/useLocalI18n";
+import { guideGallery } from "../../locales/index";
 import { guideImageLoader, type GuideImageItem } from "../../utils/registerGuideImage";
 
 /**
  * A question's guide pictures in a chat bubble: each loads the first of its sources that works,
  * moves to the next when one fails, and drops out once they are used up. A caption sits under it.
  */
-const props = defineProps<{ items: GuideImageItem[] }>();
+const props = defineProps<{ items: GuideImageItem[]; labelled?: boolean }>();
+const { t } = useLocalI18n(guideGallery);
 
 type Shown = { src: string; alt: string; caption: string; next: () => void };
 const shown = ref<(Shown | null)[]>([]);
@@ -33,7 +36,9 @@ onBeforeUnmount(() => loaders.forEach((loader) => loader.stop()));
 </script>
 
 <template>
-  <div v-if="shown.some(Boolean)" class="mt-2 flex flex-wrap justify-center gap-2">
+  <div v-if="shown.some(Boolean)" class="mt-2" data-fb-chat-images>
+  <p v-if="labelled" class="m-0 mb-1 text-[11px] font-semibold opacity-70">{{ t("imagesTitle") }}</p>
+  <div class="flex flex-wrap justify-center gap-2">
     <template v-for="(image, index) in shown" :key="index">
       <figure v-if="image" class="m-0 min-w-0 max-w-full">
         <img
@@ -46,5 +51,6 @@ onBeforeUnmount(() => loaders.forEach((loader) => loader.stop()));
         <figcaption v-if="image.caption" class="mt-1 text-center text-[11px] opacity-70">{{ image.caption }}</figcaption>
       </figure>
     </template>
+  </div>
   </div>
 </template>
