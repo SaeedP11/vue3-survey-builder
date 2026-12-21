@@ -1,33 +1,21 @@
 import { Question, Serializer } from "survey-core";
 import { safeImageSrc } from "./resultContent";
-
-/**
- * One way to load a guide image: an address, or a function that fetches it and gives back an
- * address (a `blob:` URL of a download that needs the host's own request, say).
- */
-export type GuideImageSource = string | (() => Promise<string | undefined | null>);
-
-/**
- * Turns what a question stores in `guideImage` into the sources to load it from, best first. A
- * host that keeps files behind its own download (a file id, a token that changes) sets one with
- * `setGuideImageResolver`; without it the stored value is the address.
- */
-export type GuideImageResolver = (value: string) => GuideImageSource | GuideImageSource[] | undefined | null;
-
-let resolver: GuideImageResolver | undefined;
-
-export function setGuideImageResolver(next?: GuideImageResolver): void {
-  resolver = next;
-}
+import { resolveGuideSources } from "./guideResolver";
+import {
+  guideFileBadge,
+  guideFileHref,
+  guideFileItemsOf,
+  guideFileKind,
+  guideFileLabel,
+  onGuideFileClick,
+  type GuideFileItem,
+} from "./guideFiles";
+export { setGuideImageResolver } from "./guideResolver";
+export type { GuideImageResolver, GuideImageSource } from "./guideResolver";
+import type { GuideImageSource } from "./guideResolver";
 
 export function guideImageSourcesOfValue(value: string | undefined): GuideImageSource[] {
-  const stored = value?.trim();
-  if (!stored) return [];
-  const resolved = resolver ? [resolver(stored) ?? []].flat() : [];
-  const sources = (resolved.length ? resolved : [stored]).filter(
-    (source) => typeof source === "function" || !!safeImageSrc(source),
-  );
-  return [...new Set(sources)];
+  return resolveGuideSources(value, safeImageSrc);
 }
 
 /** The sources to try for a question's single guide image, in order; unsafe addresses are dropped. */
@@ -43,9 +31,11 @@ export function guideImageItemsOf(question: unknown): GuideImageItem[] {
   const items: GuideImageItem[] = [];
   const single = guideImageSourcesOf(question);
   if (single.length) items.push({ sources: single, alt: guideImageAltOf(question), caption: "" });
-  type GalleryItem = { imageLink?: string; text?: string; locText?: { pureText: string } };
+  type GalleryItem = { imageLink?: string; text?: string; fileName?: string; locText?: { pureText: string } };
   const gallery = (question as { guideImages?: GalleryItem[] } | undefined)?.guideImages ?? [];
   for (const item of gallery) {
+    // A document of the gallery is drawn as a file, not as a picture
+    if (item?.fileName) continue;
     const sources = guideImageSourcesOfValue(item?.imageLink);
     // `text` falls back to the item's value when no caption was typed; the caption itself does not
     const text = (item?.locText ? item.locText.pureText : (item?.text ?? "")).trim();
@@ -121,23 +111,74 @@ function paintItem(question: Question, item: GuideImageItem, stops: { stop: () =
   return figure;
 }
 
+const FILES_ATTR = "data-fb-guide-files";
+
+function paintFiles(files: GuideFileItem[]): HTMLElement {
+  const list = document.createElement("ul");
+  list.setAttribute(FILES_ATTR, "");
+  list.className = "fb-guide-files";
+  for (const file of files) {
+    const item = document.createElement("li");
+    const link = document.createElement("a");
+    link.className = "fb-guide-file";
+    link.rel = "noopener noreferrer";
+    const href = guideFileHref(file.sources);
+    if (href) {
+      link.href = href;
+      if (/^(blob|data):/i.test(href)) link.download = file.name;
+      else link.target = "_blank";
+    }
+    link.addEventListener("click", (event) => onGuideFileClick(event, file));
+    const badge = document.createElement("span");
+    badge.className = `fb-guide-file__badge fb-guide-file__badge--${guideFileKind(file.name)}`;
+    badge.textContent = guideFileBadge(file.name);
+    badge.setAttribute("aria-hidden", "true");
+    const text = document.createElement("span");
+    text.className = "fb-guide-file__text";
+    const label = guideFileLabel(file);
+    const title = document.createElement("span");
+    title.className = "fb-guide-file__title";
+    title.textContent = label.title;
+    title.dir = "auto";
+    text.appendChild(title);
+    if (label.meta) {
+      const meta = document.createElement("span");
+      meta.className = "fb-guide-file__meta";
+      meta.textContent = label.meta;
+      meta.dir = "auto";
+      text.appendChild(meta);
+    }
+    link.append(badge, text);
+    item.appendChild(link);
+    list.appendChild(item);
+  }
+  return list;
+}
+
 function paint(question: Question, root: HTMLElement) {
   root.querySelector(`[${HOLDER_ATTR}]`)?.remove();
+  root.querySelector(`[${FILES_ATTR}]`)?.remove();
   loaders.get(root)?.forEach((loader) => loader.stop());
   loaders.delete(root);
   const items = guideImageItemsOf(question);
-  if (!items.length) return;
-  const holder = document.createElement("div");
-  holder.setAttribute(HOLDER_ATTR, "");
-  holder.className = "fb-guide-image";
-  if (items.length > 1) holder.classList.add("fb-guide-image--gallery");
-  const stops: { stop: () => void }[] = [];
-  loaders.set(root, stops);
-  items.forEach((item) => holder.appendChild(paintItem(question, item, stops)));
+  const files = guideFileItemsOf(question);
+  const parts: HTMLElement[] = [];
+  if (items.length) {
+    const holder = document.createElement("div");
+    holder.setAttribute(HOLDER_ATTR, "");
+    holder.className = "fb-guide-image";
+    if (items.length > 1) holder.classList.add("fb-guide-image--gallery");
+    const stops: { stop: () => void }[] = [];
+    loaders.set(root, stops);
+    items.forEach((item) => holder.appendChild(paintItem(question, item, stops)));
+    parts.push(holder);
+  }
+  if (files.length) parts.push(paintFiles(files));
+  if (!parts.length) return;
   // Between the title/description and the answer
   const header = root.querySelector(".sd-question__header");
-  if (header?.parentElement) header.after(holder);
-  else root.querySelector(".sd-question__content")?.prepend(holder);
+  if (header?.parentElement) header.after(...parts);
+  else root.querySelector(".sd-question__content")?.prepend(...parts);
 }
 
 let registered = false;
@@ -168,6 +209,10 @@ export default function registerGuideImage(): void {
     category: "guideImages",
     visibleIndex: 3,
   });
+  // A document of the gallery is an item that also keeps its file's name, type and size
+  for (const prop of [{ name: "fileName" }, { name: "fileType" }, { name: "fileSize:number" }]) {
+    Serializer.addProperty("imageitemvalue", { ...prop, visible: false });
+  }
   Serializer.addProperty("question", {
     name: "guideImageAlt",
     displayName: "Guide image description",

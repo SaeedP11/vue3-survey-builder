@@ -4,11 +4,18 @@ import { Serializer } from "survey-core";
 import useLocalI18n from "../composables/useLocalI18n.ts";
 import { guideGallery } from "../locales/index.ts";
 import { getGuideGalleryUploader, type GuideGalleryModel } from "../utils/guideGallery.ts";
+import {
+  GUIDE_GALLERY_ACCEPT,
+  formatFileSize,
+  guideFileBadge,
+  guideFileKind,
+  isGuideDocument,
+} from "../utils/guideFiles.ts";
 import GuideGalleryThumb from "./GuideGalleryThumb.vue";
 
 /**
- * The designer's editor for a question's guide images: a grid of pictures, each with an optional
- * description, and a tile that adds more. It reads and writes the question's `guideImages` list.
+ * The designer's editor for a question's guide images and documents: a grid of cards, each with an
+ * optional description, and a tile that adds more. It reads and writes the question's `guideImages` list.
  */
 const props = defineProps<{ question: GuideGalleryModel }>();
 const { t } = useLocalI18n(guideGallery);
@@ -18,6 +25,10 @@ type Card = {
   value: string;
   imageLink: string;
   text: string;
+  /** Set on a document: its file name, type and size (a picture has none) */
+  fileName?: string;
+  fileType?: string;
+  fileSize?: number;
   /** Local address of the file while it uploads, so the picture shows at once */
   preview?: string;
   /** 0-100 while uploading, null when the size is not known */
@@ -26,7 +37,14 @@ type Card = {
   file?: File;
 };
 
-type GalleryItem = { value?: string; imageLink?: string; text?: string; locText?: { pureText: string } };
+type GalleryItem = {
+  value?: string;
+  imageLink?: string;
+  text?: string;
+  fileName?: string;
+  fileType?: string;
+  fileSize?: number;
+  locText?: { pureText: string } };
 type Owner = {
   guideImages?: GalleryItem[];
   registerFunctionOnPropertyValueChanged: (name: string, fn: () => void, key: string) => void;
@@ -43,6 +61,9 @@ function read(): Card[] {
     key: `saved-${item.value ?? index}`,
     value: String(item.value ?? newId()),
     imageLink: item.imageLink ?? "",
+    fileName: item.fileName || undefined,
+    fileType: item.fileType || undefined,
+    fileSize: item.fileSize || undefined,
     // `text` falls back to the value when no description was typed; the description itself does not
     text: item.locText ? item.locText.pureText : (item.text ?? ""),
   }));
@@ -65,9 +86,21 @@ function commit() {
     const items = cards.value
       .filter((card) => card.imageLink)
       .map((card) => {
-        const item = Serializer.createClass("imageitemvalue") as { value: string; imageLink: string; text?: string };
+        const item = Serializer.createClass("imageitemvalue") as {
+          value: string;
+          imageLink: string;
+          text?: string;
+          fileName?: string;
+          fileType?: string;
+          fileSize?: number;
+        };
         item.value = card.value;
         item.imageLink = card.imageLink;
+        if (card.fileName) {
+          item.fileName = card.fileName;
+          if (card.fileType) item.fileType = card.fileType;
+          if (card.fileSize) item.fileSize = card.fileSize;
+        }
         if (card.text.trim()) item.text = card.text.trim();
         return item;
       });
@@ -126,13 +159,14 @@ async function upload(card: Card) {
 
 function addFiles(files: Iterable<File> | ArrayLike<File> | null | undefined) {
   for (const file of Array.from(files ?? [])) {
-    if (!file.type.startsWith("image/")) continue;
+    const document = !file.type.startsWith("image/") && isGuideDocument(file);
+    if (!document && !file.type.startsWith("image/")) continue;
     const card: Card = {
       key: `new-${newId()}`,
       value: newId(),
       imageLink: "",
       text: "",
-      preview: URL.createObjectURL(file),
+      ...(document ? { fileName: file.name, fileType: file.type, fileSize: file.size } : { preview: URL.createObjectURL(file) }),
       percent: 0,
       file,
     };
@@ -168,6 +202,14 @@ function remove(index: number) {
   commit();
 }
 
+const badgeColor = {
+  pdf: "bg-red-600",
+  word: "bg-blue-600",
+  excel: "bg-green-600",
+  powerpoint: "bg-orange-600",
+  text: "bg-slate-500",
+  file: "bg-slate-500",
+};
 const ring = "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-fb-accent";
 const iconButton = `flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-fb-fg-secondary hover:bg-fb-surface-muted disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent ${ring}`;
 </script>
@@ -180,7 +222,7 @@ const iconButton = `flex h-8 w-8 cursor-pointer items-center justify-center roun
     @dragleave.self="dragging = false"
     @drop.prevent="onDrop"
   >
-    <input ref="input" type="file" accept="image/*" multiple class="hidden" data-fb-gallery-input @change="onPick" />
+    <input ref="input" type="file" :accept="GUIDE_GALLERY_ACCEPT" multiple class="hidden" data-fb-gallery-input @change="onPick" />
 
     <p class="m-0 mb-2 text-[12px] text-fb-fg-muted" aria-live="polite">{{ t("count", cards.length) }}</p>
 
@@ -209,7 +251,23 @@ const iconButton = `flex h-8 w-8 cursor-pointer items-center justify-center roun
         data-fb-gallery-card
       >
         <div class="relative aspect-4/3">
-          <GuideGalleryThumb :link="card.imageLink" :preview="card.preview" :alt="card.text" />
+          <div
+            v-if="card.fileName"
+            class="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-fb-surface-muted px-2 text-center"
+            data-fb-gallery-file
+          >
+            <span
+              :class="[
+                'flex h-10 min-w-10 items-center justify-center rounded-md px-1.5 text-[11px] font-bold text-white',
+                badgeColor[guideFileKind(card.fileName)],
+              ]"
+              aria-hidden="true"
+              >{{ guideFileBadge(card.fileName) }}</span
+            >
+            <span dir="auto" class="line-clamp-2 max-w-full break-all text-[12px] font-semibold text-fb-fg">{{ card.fileName }}</span>
+            <span v-if="card.fileSize" class="text-[11px] text-fb-fg-muted">{{ formatFileSize(card.fileSize) }}</span>
+          </div>
+          <GuideGalleryThumb v-else :link="card.imageLink" :preview="card.preview" :alt="card.text" />
           <div
             v-if="card.percent !== undefined && !card.failed"
             class="absolute inset-0 flex flex-col justify-end bg-black/30"

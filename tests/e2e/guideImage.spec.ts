@@ -38,7 +38,7 @@ test("a gallery of guide images shows in the designer, with captions", async ({ 
   await expect(page.locator("[data-fb-guide-image] figcaption")).toHaveText(["Front", "Back"]);
 });
 
-test("pictures are added, described, reordered and removed in the Guide images tab", async ({ playground, page }) => {
+test("pictures are added, described, reordered and removed in the Images & files tab", async ({ playground, page }) => {
   await playground.tab("JSON");
   await playground.jsonEditor().fill(JSON.stringify({ elements: [{ type: "text", name: "q1", title: "Q one" }] }));
   await page.getByRole("button", { name: "Apply" }).click();
@@ -46,10 +46,10 @@ test("pictures are added, described, reordered and removed in the Guide images t
   await page.locator(".svc-question__content-actions").getByTitle(/open settings/i).first().click();
   // The sidebar focuses its first field when its expand animation ends, which would flip the tab back
   await expect(page.getByRole("textbox", { name: "Question name" })).toBeFocused();
-  await page.getByTitle("Guide images", { exact: true }).click();
+  await page.getByTitle("Images & files", { exact: true }).click();
 
   const editor = page.locator("[data-fb-gallery-editor]");
-  await expect(editor).toContainText("Add pictures that help the person answer");
+  await expect(editor).toContainText("Add pictures or documents that help the person answer");
   const png = Buffer.from(PNG.split(",")[1]!, "base64");
   await editor.locator("[data-fb-gallery-input]").setInputFiles([
     { name: "a.png", mimeType: "image/png", buffer: png },
@@ -65,10 +65,42 @@ test("pictures are added, described, reordered and removed in the Guide images t
   await cards.nth(1).getByRole("textbox").press("Tab");
   await expect(page.locator("[data-fb-guide-image] figcaption")).toHaveText(["Front", "Back"]);
 
-  await cards.nth(1).getByRole("button", { name: "Move image 2 earlier" }).click();
+  await cards.nth(1).getByRole("button", { name: "Move file 2 earlier" }).click();
   await expect(page.locator("[data-fb-guide-image] figcaption")).toHaveText(["Back", "Front"]);
 
-  await cards.nth(0).getByRole("button", { name: "Remove image 1" }).click();
+  await cards.nth(0).getByRole("button", { name: "Remove file 1" }).click();
   await expect(cards).toHaveCount(1);
   await expect(page.locator("[data-fb-guide-image] figcaption")).toHaveText(["Front"]);
+});
+
+test("a document is attached, described and shown as a file next to the pictures", async ({ playground, page }) => {
+  await playground.tab("JSON");
+  await playground.jsonEditor().fill(JSON.stringify({ elements: [{ type: "text", name: "q1", title: "Q one" }] }));
+  await page.getByRole("button", { name: "Apply" }).click();
+  await page.locator(".svc-question__content").first().click();
+  await page.locator(".svc-question__content-actions").getByTitle(/open settings/i).first().click();
+  await expect(page.getByRole("textbox", { name: "Question name" })).toBeFocused();
+  await page.getByTitle("Images & files", { exact: true }).click();
+
+  const editor = page.locator("[data-fb-gallery-editor]");
+  const png = Buffer.from(PNG.split(",")[1]!, "base64");
+  await editor.locator("[data-fb-gallery-input]").setInputFiles([
+    { name: "lab-form.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 test") },
+    { name: "a.png", mimeType: "image/png", buffer: png },
+    { name: "notes.exe", mimeType: "application/x-msdownload", buffer: Buffer.from("MZ") },
+  ]);
+  const cards = editor.locator("[data-fb-gallery-card]");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(0)).toContainText("lab-form.pdf");
+  await expect(page.locator("[data-fb-guide-image] img")).toHaveCount(1);
+
+  await cards.nth(0).getByRole("textbox").fill("Lab request form");
+  await cards.nth(0).getByRole("textbox").press("Tab");
+  const file = page.locator("[data-fb-guide-files] a.fb-guide-file");
+  await expect(file).toHaveCount(1);
+  await expect(file).toContainText("Lab request form");
+  await expect(file).toContainText("lab-form.pdf");
+
+  await cards.nth(0).getByRole("button", { name: "Remove file 1" }).click();
+  await expect(page.locator("[data-fb-guide-files]")).toHaveCount(0);
 });

@@ -1,14 +1,14 @@
 {
-  "count": "no images | 1 image | {n} images",
-  "emptyTitle": "Add pictures that help the person answer",
-  "emptyHint": "Choose images or drop them here",
-  "add": "Add image",
+  "count": "nothing added | 1 file | {n} files",
+  "emptyTitle": "Add pictures or documents that help the person answer",
+  "emptyHint": "Choose images, PDF, Word, Excel or PowerPoint files, or drop them here",
+  "add": "Add file",
   "uploading": "Uploading",
   "uploadFailed": "Upload failed",
   "retry": "Try again",
   "descriptionPlaceholder": "Description (optional)",
-  "description": "Description of image {n}",
-  "moveEarlier": "Move image {n} earlier",
-  "moveLater": "Move image {n} later",
-  "remove": "Remove image {n}"
+  "description": "Description of file {n}",
+  "moveEarlier": "Move file {n} earlier",
+  "moveLater": "Move file {n} later",
+  "remove": "Remove file {n}"
 }
