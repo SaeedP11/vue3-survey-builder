@@ -1,4 +1,5 @@
 import { Question, Serializer } from "survey-core";
+import { SurveyQuestionEditorDefinition } from "survey-creator-core";
 import { safeImageSrc } from "./resultContent";
 
 /**
@@ -176,6 +177,12 @@ export default function registerGuideImage(): void {
     visibleIf: (obj: { guideImage?: string }) => !!obj?.guideImage,
     visibleIndex: 5,
   });
+
+  // The gallery's list shows a picture and its description, not every property of an image item.
+  // The creator looks the columns up as `<question type>@guideImages`, so each type needs its entry.
+  const definition = SurveyQuestionEditorDefinition.definition as Record<string, unknown>;
+  const types = ["question", ...Serializer.getChildrenClasses("question", true).map((cls) => cls.name)];
+  for (const type of types) definition[`${type}@guideImages`] = { properties: [{ name: "imageLink" }, { name: "text" }] };
 
   const proto = Question.prototype as unknown as { afterRender: (el: HTMLElement) => void };
   const afterRender = proto.afterRender;
