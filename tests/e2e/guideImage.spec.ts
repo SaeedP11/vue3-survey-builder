@@ -37,3 +37,14 @@ test("a gallery of guide images shows in the designer, with captions", async ({ 
   await expect(page.locator("[data-fb-guide-image] img")).toHaveCount(2);
   await expect(page.locator("[data-fb-guide-image] figcaption")).toHaveText(["Front", "Back"]);
 });
+
+test("the gallery list heads its caption column Description", async ({ playground, page }) => {
+  await playground.tab("JSON");
+  await playground.jsonEditor().fill(JSON.stringify({ elements: [{ type: "text", name: "q1", title: "Q one", guideImages: [{ value: "a", imageLink: "https://x.test/a.png" }] }] }));
+  await page.getByRole("button", { name: "Apply" }).click();
+  await page.locator(".svc-question__content").first().click();
+  await page.locator(".svc-question__content-actions").getByTitle(/open settings/i).first().click();
+  await page.waitForTimeout(800);
+  await expect(page.getByText("Description", { exact: true }).locator("visible=true").first()).toBeVisible();
+  await expect(page.getByText("Alt text", { exact: true })).toHaveCount(0);
+});

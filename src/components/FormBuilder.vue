@@ -134,6 +134,12 @@ creator.onSurveyInstanceCreated.add((_sender, options) => {
     }
   }
 });
+// The gallery's second column is a caption: SurveyJS heads it "Alt text", the label every image item shares
+creator.onPropertyGridSurveyCreated.add((_sender, options) => {
+  const gallery = options.survey?.getQuestionByName("guideImages") as { columns?: { name: string; title: string }[] } | null;
+  const column = gallery?.columns?.find((col) => col.name === "text");
+  if (column) column.title = String(creator.locale ?? "").startsWith("fa") ? "توضیحات" : "Description";
+});
 handleComplete(creator, (sender) => {
   sender.showCompletedPage = false;
   sender.showCompletePage = false;
