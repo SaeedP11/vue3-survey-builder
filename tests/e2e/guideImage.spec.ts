@@ -45,6 +45,7 @@ test("the gallery list heads its caption column Description", async ({ playgroun
   await page.locator(".svc-question__content").first().click();
   await page.locator(".svc-question__content-actions").getByTitle(/open settings/i).first().click();
   await page.waitForTimeout(800);
+  await page.getByTitle("Guide images", { exact: true }).click();
   await expect(page.getByText("Description", { exact: true }).locator("visible=true").first()).toBeVisible();
   await expect(page.getByText("Alt text", { exact: true })).toHaveCount(0);
 });
