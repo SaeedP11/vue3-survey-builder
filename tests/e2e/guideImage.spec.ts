@@ -38,14 +38,37 @@ test("a gallery of guide images shows in the designer, with captions", async ({ 
   await expect(page.locator("[data-fb-guide-image] figcaption")).toHaveText(["Front", "Back"]);
 });
 
-test("the gallery list heads its caption column Description", async ({ playground, page }) => {
+test("pictures are added, described, reordered and removed in the Guide images tab", async ({ playground, page }) => {
   await playground.tab("JSON");
-  await playground.jsonEditor().fill(JSON.stringify({ elements: [{ type: "text", name: "q1", title: "Q one", guideImages: [{ value: "a", imageLink: "https://x.test/a.png" }] }] }));
+  await playground.jsonEditor().fill(JSON.stringify({ elements: [{ type: "text", name: "q1", title: "Q one" }] }));
   await page.getByRole("button", { name: "Apply" }).click();
   await page.locator(".svc-question__content").first().click();
   await page.locator(".svc-question__content-actions").getByTitle(/open settings/i).first().click();
-  await page.waitForTimeout(800);
+  // The sidebar focuses its first field when its expand animation ends, which would flip the tab back
+  await expect(page.getByRole("textbox", { name: "Question name" })).toBeFocused();
   await page.getByTitle("Guide images", { exact: true }).click();
-  await expect(page.getByText("Description", { exact: true }).locator("visible=true").first()).toBeVisible();
-  await expect(page.getByText("Alt text", { exact: true })).toHaveCount(0);
+
+  const editor = page.locator("[data-fb-gallery-editor]");
+  await expect(editor).toContainText("Add pictures that help the person answer");
+  const png = Buffer.from(PNG.split(",")[1]!, "base64");
+  await editor.locator("[data-fb-gallery-input]").setInputFiles([
+    { name: "a.png", mimeType: "image/png", buffer: png },
+    { name: "b.png", mimeType: "image/png", buffer: png },
+  ]);
+  const cards = editor.locator("[data-fb-gallery-card]");
+  await expect(cards).toHaveCount(2);
+  await expect(page.locator("[data-fb-guide-image] img")).toHaveCount(2);
+
+  await cards.nth(0).getByRole("textbox").fill("Front");
+  await cards.nth(0).getByRole("textbox").press("Tab");
+  await cards.nth(1).getByRole("textbox").fill("Back");
+  await cards.nth(1).getByRole("textbox").press("Tab");
+  await expect(page.locator("[data-fb-guide-image] figcaption")).toHaveText(["Front", "Back"]);
+
+  await cards.nth(1).getByRole("button", { name: "Move image 2 earlier" }).click();
+  await expect(page.locator("[data-fb-guide-image] figcaption")).toHaveText(["Back", "Front"]);
+
+  await cards.nth(0).getByRole("button", { name: "Remove image 1" }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(page.locator("[data-fb-guide-image] figcaption")).toHaveText(["Front"]);
 });

@@ -1,5 +1,4 @@
 import { Question, Serializer } from "survey-core";
-import { SurveyQuestionEditorDefinition } from "survey-creator-core";
 import { safeImageSrc } from "./resultContent";
 
 /**
@@ -21,7 +20,7 @@ export function setGuideImageResolver(next?: GuideImageResolver): void {
   resolver = next;
 }
 
-function sourcesOfValue(value: string | undefined): GuideImageSource[] {
+export function guideImageSourcesOfValue(value: string | undefined): GuideImageSource[] {
   const stored = value?.trim();
   if (!stored) return [];
   const resolved = resolver ? [resolver(stored) ?? []].flat() : [];
@@ -33,7 +32,7 @@ function sourcesOfValue(value: string | undefined): GuideImageSource[] {
 
 /** The sources to try for a question's single guide image, in order; unsafe addresses are dropped. */
 export function guideImageSourcesOf(question: unknown): GuideImageSource[] {
-  return sourcesOfValue((question as { guideImage?: string } | undefined)?.guideImage);
+  return guideImageSourcesOfValue((question as { guideImage?: string } | undefined)?.guideImage);
 }
 
 /** One picture of a question's guide: where to load it from, its description and its caption. */
@@ -47,7 +46,7 @@ export function guideImageItemsOf(question: unknown): GuideImageItem[] {
   type GalleryItem = { imageLink?: string; text?: string; locText?: { pureText: string } };
   const gallery = (question as { guideImages?: GalleryItem[] } | undefined)?.guideImages ?? [];
   for (const item of gallery) {
-    const sources = sourcesOfValue(item?.imageLink);
+    const sources = guideImageSourcesOfValue(item?.imageLink);
     // `text` falls back to the item's value when no caption was typed; the caption itself does not
     const text = (item?.locText ? item.locText.pureText : (item?.text ?? "")).trim();
     if (sources.length) items.push({ sources, alt: text, caption: text });
@@ -177,12 +176,6 @@ export default function registerGuideImage(): void {
     visibleIf: (obj: { guideImage?: string }) => !!obj?.guideImage,
     visibleIndex: 5,
   });
-
-  // The gallery's list shows a picture and its description, not every property of an image item.
-  // The creator looks the columns up as `<question type>@guideImages`, so each type needs its entry.
-  const definition = SurveyQuestionEditorDefinition.definition as Record<string, unknown>;
-  const types = ["question", ...Serializer.getChildrenClasses("question", true).map((cls) => cls.name)];
-  for (const type of types) definition[`${type}@guideImages`] = { properties: [{ name: "imageLink" }, { name: "text" }] };
 
   const proto = Question.prototype as unknown as { afterRender: (el: HTMLElement) => void };
   const afterRender = proto.afterRender;

@@ -15,7 +15,9 @@ import ChatPreviewModal from "./ChatPreviewModal.vue";
 import "survey-creator-core/i18n/persian";
 // The designer's strings above; these are the Preview tab survey's own
 import "survey-core/i18n/persian";
-import { computed, ref, watch } from "vue";
+import { computed, getCurrentInstance, ref, watch } from "vue";
+import GuideGalleryEditor from "./GuideGalleryEditor.vue";
+import { GUIDE_GALLERY_TYPE, setGuideGalleryUploader } from "../utils/guideGallery.ts";
 import { useI18n } from "vue-i18n";
 import localeDirection, {
   type TextDirection,
@@ -45,6 +47,11 @@ const direction = computed(() => props.dir ?? localeDirection(locale.value));
 immediateWatch([direction], () => (creator.isRTL = direction.value === "rtl"));
 useJsonFormatAction(creator);
 const uploadState = ref<UploadState | null>(null);
+// The gallery editor lives in the property grid, which renders inside this app
+getCurrentInstance()?.appContext.app.component("survey-" + GUIDE_GALLERY_TYPE, GuideGalleryEditor);
+setGuideGalleryUploader(
+  props.uploadFile ? (file, onProgress) => props.uploadFile!(file, onProgress, { property: "guideImages" }) : undefined,
+);
 let uploadToastTimer: ReturnType<typeof setTimeout> | undefined;
 if (props.uploadFile) {
   const upload = props.uploadFile;
@@ -133,12 +140,6 @@ creator.onSurveyInstanceCreated.add((_sender, options) => {
       options.survey.setVariable(k, v);
     }
   }
-});
-// The gallery's second column is a caption: SurveyJS heads it "Alt text", the label every image item shares
-creator.onPropertyGridSurveyCreated.add((_sender, options) => {
-  const gallery = options.survey?.getQuestionByName("guideImages") as { columns?: { name: string; title: string }[] } | null;
-  const column = gallery?.columns?.find((col) => col.name === "text");
-  if (column) column.title = String(creator.locale ?? "").startsWith("fa") ? "توضیحات" : "Description";
 });
 handleComplete(creator, (sender) => {
   sender.showCompletedPage = false;
