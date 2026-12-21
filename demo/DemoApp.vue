@@ -26,6 +26,15 @@ const TABS: { id: Tab; label: string; badge?: string }[] = [
 
 // The playground's state survives a reload; storage may be unavailable
 // (private windows), in which case it just starts fresh.
+// A stand-in for a host's file service: it keeps the file for this tab and reports progress
+async function uploadFile(file: File, onProgress?: (percent: number) => void): Promise<string> {
+  for (const percent of [30, 70, 100]) {
+    onProgress?.(percent);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+  }
+  return URL.createObjectURL(file);
+}
+
 const STORAGE_KEY = "form-builder-playground";
 type Saved = { json?: object; tab?: Tab; dark?: boolean; locale?: string };
 
@@ -216,7 +225,7 @@ watch(sampleChoice, (id) => {
               <span class="rounded-full bg-white/20 px-1.5 py-0.2 text-[9px] sm:text-[10px] font-extrabold uppercase">Live</span>
             </button>
           </div>
-          <FormBuilder :json="json" @update:json="onSave" />
+          <FormBuilder :json="json" :upload-file="uploadFile" @update:json="onSave" />
         </div>
         <FillPanel
           v-if="tab === 'fill'"

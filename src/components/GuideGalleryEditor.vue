@@ -52,7 +52,6 @@ type Owner = {
 };
 const owner = computed(() => props.question.owner as unknown as Owner | undefined);
 
-const MAX_EMBEDDED_BYTES = 1024 * 1024;
 let counter = 0;
 const newId = () => `${Date.now().toString(36)}${(counter++).toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
@@ -117,16 +116,6 @@ onBeforeUnmount(() => {
   cards.value.forEach((card) => card.preview && URL.revokeObjectURL(card.preview));
 });
 
-function toDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    if (file.size > MAX_EMBEDDED_BYTES) return reject(new Error("too large"));
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
-
 async function upload(card: Card) {
   const file = card.file;
   if (!file) return;
@@ -136,12 +125,12 @@ async function upload(card: Card) {
   target.percent = null;
   try {
     const store = getGuideGalleryUploader();
-    const link = store
-      ? await store(file, (percent) => {
-          const live = cards.value.find((c) => c.key === card.key);
-          if (live) live.percent = percent;
-        })
-      : await toDataUrl(file);
+    // Files are kept by the host's file service, never inside the form: without an uploader they fail
+    if (!store) throw new Error("no uploader");
+    const link = await store(file, (percent) => {
+      const live = cards.value.find((c) => c.key === card.key);
+      if (live) live.percent = percent;
+    });
     const live = cards.value.find((c) => c.key === card.key);
     if (!live) return;
     live.imageLink = link;

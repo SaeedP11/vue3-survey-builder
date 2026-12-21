@@ -17,7 +17,7 @@ export type GuideGalleryUploader = (file: File, onProgress?: (percent: number) =
 
 let uploader: GuideGalleryUploader | undefined;
 
-/** The builder sets how pictures are stored; without one they are embedded in the form as data URLs. */
+/** The builder sets how files are stored (the host's `uploadFile`); without one an upload fails, nothing is embedded in the form. */
 export function setGuideGalleryUploader(next: GuideGalleryUploader | undefined) {
   uploader = next;
 }
