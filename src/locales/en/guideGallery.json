@@ -10,5 +10,8 @@
   "description": "Description of file {n}",
   "moveEarlier": "Move file {n} earlier",
   "moveLater": "Move file {n} later",
-  "remove": "Remove file {n}"
+  "remove": "Remove file {n}",
+  "open": "Open",
+  "download": "Download",
+  "openFailed": "The file could not be opened"
 }

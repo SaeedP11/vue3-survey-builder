@@ -1,14 +1,15 @@
 import { Model, type Question } from "survey-core";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import registerGuideImage, { guideImageItemsOf, setGuideImageResolver } from "../../src/utils/registerGuideImage.ts";
 import {
   formatFileSize,
   guideFileBadge,
+  guideFileCanOpen,
   guideFileItemsOf,
   guideFileKind,
   guideFileLabel,
   isGuideDocument,
-  onGuideFileClick,
+  actOnGuideFile,
   safeFileSrc,
 } from "../../src/utils/guideFiles.ts";
 
@@ -50,35 +51,73 @@ describe("guide documents", () => {
     expect(guideFileItemsOf(q)[0]!.sources).toEqual(["https://files.example/abc"]);
   });
 
-  test("classic mode draws a link per document after the pictures", () => {
+  test("classic mode draws a row per document after the pictures", () => {
     const root = render(survey({ guideImages: gallery }).getQuestionByName("q"));
-    const link = root.querySelector<HTMLAnchorElement>("[data-fb-guide-files] a.fb-guide-file")!;
-    expect(link.href).toBe("https://cdn.example/form.pdf");
-    expect(link.target).toBe("_blank");
-    expect(link.rel).toContain("noopener");
-    expect(link.querySelector(".fb-guide-file__badge")?.textContent).toBe("PDF");
-    expect(link.querySelector(".fb-guide-file__title")?.textContent).toBe("Request form");
-    expect(link.querySelector(".fb-guide-file__meta")?.textContent).toBe("form.pdf · 240 KB");
+    const row = root.querySelector("[data-fb-guide-files] li.fb-guide-file")!;
+    expect(row.querySelector(".fb-guide-file__badge")?.textContent).toBe("PDF");
+    expect(row.querySelector(".fb-guide-file__title")?.textContent).toBe("Request form");
+    expect(row.querySelector(".fb-guide-file__meta")?.textContent).toBe("form.pdf · 240 KB");
     expect(root.querySelectorAll("[data-fb-guide-image] img")).toHaveLength(1);
   });
 
-  test("a blob document is a download under its name", () => {
-    const q = survey({ guideImages: [{ value: "b", imageLink: "blob:https://x/1", fileName: "f.docx" }] }).getQuestionByName("q");
-    const link = render(q).querySelector<HTMLAnchorElement>("a.fb-guide-file")!;
-    expect(link.download).toBe("f.docx");
+  test("a file a browser can show has Open and Download; another only Download", () => {
+    const q = survey({
+      guideImages: [
+        { value: "a", imageLink: "https://x/a.pdf", fileName: "a.pdf" },
+        { value: "b", imageLink: "https://x/b.docx", fileName: "b.docx" },
+      ],
+    }).getQuestionByName("q");
+    const [pdf, docx] = [...render(q).querySelectorAll("li.fb-guide-file")];
+    expect(pdf!.querySelector(".fb-guide-file__main")?.getAttribute("aria-label")).toBe("Open: a.pdf");
+    expect(pdf!.querySelector(".fb-guide-file__action")?.getAttribute("aria-label")).toBe("Download: a.pdf");
+    expect(docx!.querySelector(".fb-guide-file__main")?.getAttribute("aria-label")).toBe("Download: b.docx");
+    expect(docx!.querySelector(".fb-guide-file__action")).toBeNull();
   });
 
-  test("a document whose address must be fetched resolves on click", async () => {
+  test("Open shows a web file in a new tab and Download saves it under its name", async () => {
+    const clicked: { href: string; target: string; download: string }[] = [];
+    const spy = (event: Event) => {
+      event.preventDefault();
+      const a = event.target as HTMLAnchorElement;
+      clicked.push({ href: a.href, target: a.target, download: a.download });
+    };
+    document.addEventListener("click", spy);
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("cors")));
+    const file = guideFileItemsOf(survey({ guideImages: [{ value: "a", imageLink: "https://x/a.pdf", fileName: "a.pdf" }] }).getQuestionByName("q"))[0]!;
+    expect(await actOnGuideFile(file, "open")).toBe(true);
+    expect(await actOnGuideFile(file, "download")).toBe(true);
+    document.removeEventListener("click", spy);
+    vi.unstubAllGlobals();
+    expect(clicked[0]).toMatchObject({ href: "https://x/a.pdf", target: "_blank" });
+    expect(clicked[1]).toMatchObject({ href: "https://x/a.pdf", download: "a.pdf" });
+  });
+
+  test("a fetched blob is opened under its extension's type", async () => {
     setGuideImageResolver(() => [async () => "blob:https://x/9"]);
     const q = survey({ guideImages: [{ value: "b", imageLink: "id", fileName: "f.pdf" }] }).getQuestionByName("q");
-    const link = render(q).querySelector<HTMLAnchorElement>("a.fb-guide-file")!;
-    expect(link.getAttribute("href")).toBeNull();
-    let opened = "";
-    link.addEventListener("click", (event) => event.preventDefault());
-    document.addEventListener("click", (event) => (opened = (event.target as HTMLAnchorElement).href), { once: true });
-    onGuideFileClick({ currentTarget: link, preventDefault() {} } as unknown as Event, guideFileItemsOf(q)[0]!);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ blob: async () => new Blob(["%PDF"], { type: "application/octet-stream" }) }));
+    let seen: Blob | undefined;
+    const create = vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => ((seen = blob as Blob), "blob:https://x/typed"));
+    const hrefs: string[] = [];
+    const spy = (event: Event) => (event.preventDefault(), hrefs.push((event.target as HTMLAnchorElement).href));
+    document.addEventListener("click", spy);
+    expect(await actOnGuideFile(guideFileItemsOf(q)[0]!, "open")).toBe(true);
+    document.removeEventListener("click", spy);
+    create.mockRestore();
+    vi.unstubAllGlobals();
+    expect(seen?.type).toBe("application/pdf");
+    expect(hrefs).toEqual(["blob:https://x/typed"]);
+  });
+
+  test("a file that cannot be resolved reports it on its row", async () => {
+    setGuideImageResolver(() => [async () => { throw new Error("gone"); }]);
+    const q = survey({ guideImages: [{ value: "b", imageLink: "id", fileName: "f.docx" }] }).getQuestionByName("q");
+    const row = render(q).querySelector("li.fb-guide-file")!;
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    row.querySelector<HTMLButtonElement>(".fb-guide-file__main")!.click();
     await new Promise((resolve) => setTimeout(resolve));
-    expect(opened).toBe("blob:https://x/9");
+    expect(row.classList.contains("fb-guide-file--failed")).toBe(true);
+    expect(row.querySelector(".fb-guide-file__meta")?.textContent).toBe("The file could not be opened");
   });
 
   test("an unsafe address is not drawn", () => {
@@ -94,6 +133,8 @@ describe("guide documents", () => {
     expect(isGuideDocument({ name: "a", type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" })).toBe(true);
     expect(isGuideDocument({ name: "a.exe", type: "application/x-msdownload" })).toBe(false);
     expect(guideFileKind("a.xlsx")).toBe("excel");
+    expect(guideFileCanOpen("a.PDF")).toBe(true);
+    expect(guideFileCanOpen("a.docx")).toBe(false);
     expect(guideFileBadge("report.docx")).toBe("DOCX");
     expect(formatFileSize(1536)).toBe("2 KB");
     expect(formatFileSize(2 * 1024 * 1024)).toBe("2 MB");

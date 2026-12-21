@@ -96,11 +96,15 @@ test("a document is attached, described and shown as a file next to the pictures
 
   await cards.nth(0).getByRole("textbox").fill("Lab request form");
   await cards.nth(0).getByRole("textbox").press("Tab");
-  const file = page.locator("[data-fb-guide-files] a.fb-guide-file");
+  const file = page.locator("[data-fb-guide-files] li.fb-guide-file");
   await expect(file).toHaveCount(1);
   await expect(file).toContainText("Lab request form");
   await expect(file).toContainText("lab-form.pdf");
-
-  await cards.nth(0).getByRole("button", { name: "Remove file 1" }).click();
-  await expect(page.locator("[data-fb-guide-files]")).toHaveCount(0);
+  // The designer's canvas ignores clicks inside a question; in Fill a PDF can be shown or saved
+  await playground.tab("Fill");
+  const filled = page.locator("[data-fb-guide-files] li.fb-guide-file");
+  await expect(filled.getByRole("button", { name: "Open: Lab request form" })).toBeVisible();
+  const download = page.waitForEvent("download");
+  await filled.getByRole("button", { name: "Download: Lab request form" }).click();
+  expect((await download).suggestedFilename()).toBe("lab-form.pdf");
 });

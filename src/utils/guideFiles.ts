@@ -112,33 +112,66 @@ export async function resolveGuideFileUrl(sources: GuideImageSource[]): Promise<
   return undefined;
 }
 
-/** An address a link can carry at once: the first source that is already one. */
-export function guideFileHref(sources: GuideImageSource[]): string | undefined {
-  for (const source of sources) {
-    const url = typeof source === "string" ? safeFileSrc(source) : undefined;
-    if (url) return url;
-  }
-  return undefined;
+/** What a browser can show in a tab, by extension; the rest can only be downloaded. */
+const VIEW_TYPE: Record<string, string> = {
+  pdf: "application/pdf",
+  txt: "text/plain;charset=utf-8",
+  csv: "text/csv;charset=utf-8",
+};
+
+export function guideFileCanOpen(name: string): boolean {
+  return guideFileExtension(name) in VIEW_TYPE;
 }
 
-/** Opens a document: web addresses in a new tab, blobs and `data:` files as a download under their name. */
-export function openGuideFile(url: string, name: string): void {
+function clickLink(url: string, name: string, mode: "open" | "download"): void {
   const link = document.createElement("a");
   link.href = url;
   link.rel = "noopener noreferrer";
-  if (/^(blob|data):/i.test(url)) link.download = name;
-  else link.target = "_blank";
+  if (mode === "open") link.target = "_blank";
+  else link.download = name;
   document.body.appendChild(link);
   link.click();
   link.remove();
 }
 
 /**
- * Click handler for a document link: a link with an address does its own thing; one whose address
- * must be fetched first is resolved here, then opened.
+ * Opens a document in a new tab, or saves it under its name. The host's download often comes back
+ * as a `blob:` of no type, which a tab would save instead of show, so it is read and given the type
+ * its extension names first. Returns false when no source gave an address or the file could not be read.
  */
-export function onGuideFileClick(event: Event, file: GuideFileItem, onFail?: () => void): void {
-  if ((event.currentTarget as HTMLAnchorElement | null)?.getAttribute("href")) return;
-  event.preventDefault();
-  void resolveGuideFileUrl(file.sources).then((url) => (url ? openGuideFile(url, file.name) : onFail?.()));
+export async function actOnGuideFile(file: GuideFileItem, mode: "open" | "download"): Promise<boolean> {
+  const url = await resolveGuideFileUrl(file.sources);
+  if (!url) return false;
+  const local = /^(blob|data):/i.test(url);
+  try {
+    if (mode === "open") {
+      if (!local) return clickLink(url, file.name, mode), true;
+      const blob = await (await fetch(url)).blob();
+      const typed = URL.createObjectURL(new Blob([blob], { type: VIEW_TYPE[guideFileExtension(file.name)] ?? blob.type }));
+      clickLink(typed, file.name, mode);
+      setTimeout(() => URL.revokeObjectURL(typed), 5 * 60_000);
+      return true;
+    }
+    if (local) return clickLink(url, file.name, mode), true;
+    try {
+      // A web address on another site ignores `download`, so it is fetched and saved from here when it allows
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(String(response.status));
+      const saved = URL.createObjectURL(await response.blob());
+      clickLink(saved, file.name, mode);
+      setTimeout(() => URL.revokeObjectURL(saved), 60_000);
+    } catch {
+      clickLink(url, file.name, mode);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The words on a document's actions, in the form's language. */
+export function guideFileStrings(locale: string | undefined) {
+  return String(locale ?? "").startsWith("fa")
+    ? { open: "باز کردن", download: "دانلود", failed: "فایل باز نشد" }
+    : { open: "Open", download: "Download", failed: "The file could not be opened" };
 }

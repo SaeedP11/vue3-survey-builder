@@ -10,5 +10,8 @@
   "description": "توضیحات فایل {n}",
   "moveEarlier": "انتقال فایل {n} به قبل",
   "moveLater": "انتقال فایل {n} به بعد",
-  "remove": "حذف فایل {n}"
+  "remove": "حذف فایل {n}",
+  "open": "باز کردن",
+  "download": "دانلود",
+  "openFailed": "فایل باز نشد"
 }

@@ -3,11 +3,12 @@ import { safeImageSrc } from "./resultContent";
 import { resolveGuideSources } from "./guideResolver";
 import {
   guideFileBadge,
-  guideFileHref,
   guideFileItemsOf,
   guideFileKind,
+  guideFileCanOpen,
   guideFileLabel,
-  onGuideFileClick,
+  guideFileStrings,
+  actOnGuideFile,
   type GuideFileItem,
 } from "./guideFiles";
 export { setGuideImageResolver } from "./guideResolver";
@@ -113,43 +114,69 @@ function paintItem(question: Question, item: GuideImageItem, stops: { stop: () =
 
 const FILES_ATTR = "data-fb-guide-files";
 
-function paintFiles(files: GuideFileItem[]): HTMLElement {
+const ICON_OPEN =
+  '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h6v6m0-6-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+const ICON_DOWNLOAD =
+  '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>';
+
+function paintFiles(question: Question, files: GuideFileItem[]): HTMLElement {
+  const words = guideFileStrings((question.survey as { locale?: string } | undefined)?.locale);
   const list = document.createElement("ul");
   list.setAttribute(FILES_ATTR, "");
   list.className = "fb-guide-files";
   for (const file of files) {
+    const canOpen = guideFileCanOpen(file.name);
+    const label = guideFileLabel(file);
     const item = document.createElement("li");
-    const link = document.createElement("a");
-    link.className = "fb-guide-file";
-    link.rel = "noopener noreferrer";
-    const href = guideFileHref(file.sources);
-    if (href) {
-      link.href = href;
-      if (/^(blob|data):/i.test(href)) link.download = file.name;
-      else link.target = "_blank";
-    }
-    link.addEventListener("click", (event) => onGuideFileClick(event, file));
+    item.className = "fb-guide-file";
+    const meta = document.createElement("span");
+    meta.className = "fb-guide-file__meta";
+    meta.dir = "auto";
+    meta.textContent = label.meta;
+    const act = async (mode: "open" | "download") => {
+      item.classList.remove("fb-guide-file--failed");
+      meta.textContent = label.meta;
+      if (!(await actOnGuideFile(file, mode))) {
+        item.classList.add("fb-guide-file--failed");
+        meta.textContent = words.failed;
+        console.warn("[vue3-survey-builder] guide file failed to open:", file.sources);
+      }
+    };
+    // The row itself does what the file allows best: show it, or save it
+    const main = document.createElement("button");
+    main.type = "button";
+    main.className = "fb-guide-file__main";
+    main.setAttribute("aria-label", `${canOpen ? words.open : words.download}: ${label.title}`);
+    main.addEventListener("click", () => void act(canOpen ? "open" : "download"));
     const badge = document.createElement("span");
     badge.className = `fb-guide-file__badge fb-guide-file__badge--${guideFileKind(file.name)}`;
     badge.textContent = guideFileBadge(file.name);
     badge.setAttribute("aria-hidden", "true");
     const text = document.createElement("span");
     text.className = "fb-guide-file__text";
-    const label = guideFileLabel(file);
     const title = document.createElement("span");
     title.className = "fb-guide-file__title";
-    title.textContent = label.title;
     title.dir = "auto";
-    text.appendChild(title);
-    if (label.meta) {
-      const meta = document.createElement("span");
-      meta.className = "fb-guide-file__meta";
-      meta.textContent = label.meta;
-      meta.dir = "auto";
-      text.appendChild(meta);
+    title.textContent = label.title;
+    text.append(title, meta);
+    main.append(badge, text);
+    item.appendChild(main);
+    const hint = document.createElement("span");
+    hint.className = "fb-guide-file__hint";
+    hint.setAttribute("aria-hidden", "true");
+    hint.innerHTML = canOpen ? ICON_OPEN : ICON_DOWNLOAD;
+    main.appendChild(hint);
+    // A file that can be shown also keeps its own button to save it
+    if (canOpen) {
+      const download = document.createElement("button");
+      download.type = "button";
+      download.className = "fb-guide-file__action";
+      download.title = words.download;
+      download.setAttribute("aria-label", `${words.download}: ${label.title}`);
+      download.innerHTML = ICON_DOWNLOAD;
+      download.addEventListener("click", () => void act("download"));
+      item.appendChild(download);
     }
-    link.append(badge, text);
-    item.appendChild(link);
     list.appendChild(item);
   }
   return list;
@@ -173,7 +200,7 @@ function paint(question: Question, root: HTMLElement) {
     items.forEach((item) => holder.appendChild(paintItem(question, item, stops)));
     parts.push(holder);
   }
-  if (files.length) parts.push(paintFiles(files));
+  if (files.length) parts.push(paintFiles(question, files));
   if (!parts.length) return;
   // Between the title/description and the answer
   const header = root.querySelector(".sd-question__header");
