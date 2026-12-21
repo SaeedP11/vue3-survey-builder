@@ -157,14 +157,16 @@ export default function registerGuideImage(): void {
     displayName: "Guide image",
     type: "file",
     category: "general",
-    visibleIndex: 3,
+    // Superseded by the gallery: shown only on a question that already has one, so it can be kept or cleared
+    visibleIf: (obj: { guideImage?: string }) => !!obj?.guideImage,
+    visibleIndex: 4,
   });
   Serializer.addProperty("question", {
     name: "guideImages",
     displayName: "Guide image gallery",
     type: "imageitemvalue[]",
     category: "general",
-    visibleIndex: 5,
+    visibleIndex: 3,
   });
   Serializer.addProperty("question", {
     name: "guideImageAlt",
@@ -172,7 +174,7 @@ export default function registerGuideImage(): void {
     type: "text",
     category: "general",
     visibleIf: (obj: { guideImage?: string }) => !!obj?.guideImage,
-    visibleIndex: 4,
+    visibleIndex: 5,
   });
 
   const proto = Question.prototype as unknown as { afterRender: (el: HTMLElement) => void };
