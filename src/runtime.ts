@@ -11,7 +11,7 @@
 import registerChartQuestion from "./utils/registerChartQuestion";
 import registerOptionHints from "./utils/registerOptionHints";
 import registerDescriptionTones from "./utils/registerDescriptionTones";
-import registerGuideImage from "./utils/registerGuideImage";
+import registerAttachments from "./utils/registerAttachments";
 import { patchSurveyComponents } from "./utils/patchSurveyComponents";
 import registerPersianDatePicker from "./utils/registerPersianDatePicker";
 import useScrollToError from "./composables/useScrollToError";
@@ -31,7 +31,7 @@ const ChatSurvey = SurveyChat;
 registerChartQuestion();
 registerOptionHints();
 registerDescriptionTones();
-registerGuideImage();
+registerAttachments();
 patchSurveyComponents();
 registerPersianDatePicker();
 
@@ -43,8 +43,12 @@ export { SurveyComponent } from "survey-vue3-ui";
 export * from "./composables/useSurveyModel.ts";
 export * from "survey-core";
 
-export { setGuideImageResolver } from "./utils/registerGuideImage.ts";
-export type { GuideImageResolver } from "./utils/registerGuideImage.ts";
+export { setAttachmentResolver } from "./utils/registerAttachments.ts";
+export type { AttachmentResolver } from "./utils/registerAttachments.ts";
+/** @deprecated Renamed `setAttachmentResolver`; this alias goes in the next major version. */
+export { setAttachmentResolver as setGuideImageResolver } from "./utils/registerAttachments.ts";
+/** @deprecated Renamed `AttachmentResolver`. */
+export type { AttachmentResolver as GuideImageResolver } from "./utils/registerAttachments.ts";
 export { provideIconPicker } from "./provider/iconPickerKey.ts";
 export type { IconPickerConfig } from "./provider/iconPickerKey.ts";
 export { provideResultDialogs } from "./provider/resultDialogsKey.ts";

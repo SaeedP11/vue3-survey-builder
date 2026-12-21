@@ -1,27 +1,27 @@
-import { resolveGuideSources, type GuideImageSource } from "./guideResolver";
+import { resolveAttachmentSources, type AttachmentSource } from "./attachmentResolver";
 
 /** What the gallery's file picker offers besides pictures. */
-export const GUIDE_DOCUMENT_ACCEPT = ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.rtf,.txt,.csv";
-export const GUIDE_GALLERY_ACCEPT = `image/*,${GUIDE_DOCUMENT_ACCEPT}`;
+export const ATTACHMENT_DOCUMENT_ACCEPT = ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.rtf,.txt,.csv";
+export const ATTACHMENT_ACCEPT = `image/*,${ATTACHMENT_DOCUMENT_ACCEPT}`;
 
-const DOCUMENT_EXTENSIONS = new Set(GUIDE_DOCUMENT_ACCEPT.split(",").map((ext) => ext.slice(1)));
+const DOCUMENT_EXTENSIONS = new Set(ATTACHMENT_DOCUMENT_ACCEPT.split(",").map((ext) => ext.slice(1)));
 const DOCUMENT_TYPE =
   /^(application\/(pdf|msword|rtf|vnd\.(ms-|openxmlformats-|oasis\.opendocument\.))|text\/(plain|csv))/i;
 
-export type GuideFileKind = "pdf" | "word" | "excel" | "powerpoint" | "text" | "file";
+export type AttachmentFileKind = "pdf" | "word" | "excel" | "powerpoint" | "text" | "file";
 
-export function guideFileExtension(name: string): string {
+export function attachmentFileExtension(name: string): string {
   const dot = name.lastIndexOf(".");
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
 }
 
 /** Whether a picked file is a document the gallery takes (a picture is not one). */
-export function isGuideDocument(file: { name: string; type: string }): boolean {
-  return DOCUMENT_EXTENSIONS.has(guideFileExtension(file.name)) || DOCUMENT_TYPE.test(file.type);
+export function isAttachmentDocument(file: { name: string; type: string }): boolean {
+  return DOCUMENT_EXTENSIONS.has(attachmentFileExtension(file.name)) || DOCUMENT_TYPE.test(file.type);
 }
 
-export function guideFileKind(name: string): GuideFileKind {
-  const ext = guideFileExtension(name);
+export function attachmentFileKind(name: string): AttachmentFileKind {
+  const ext = attachmentFileExtension(name);
   if (ext === "pdf") return "pdf";
   if (["doc", "docx", "odt", "rtf"].includes(ext)) return "word";
   if (["xls", "xlsx", "ods", "csv"].includes(ext)) return "excel";
@@ -31,8 +31,8 @@ export function guideFileKind(name: string): GuideFileKind {
 }
 
 /** The short label on a file's badge: its extension, upper-cased. */
-export function guideFileBadge(name: string): string {
-  return (guideFileExtension(name) || "file").slice(0, 4).toUpperCase();
+export function attachmentFileBadge(name: string): string {
+  return (attachmentFileExtension(name) || "file").slice(0, 4).toUpperCase();
 }
 
 export function formatFileSize(bytes: number | undefined): string {
@@ -52,9 +52,9 @@ export function safeFileSrc(src: string | undefined): string | undefined {
   return ["http", "https", "blob"].includes(scheme) ? value : undefined;
 }
 
-/** One document of a question's guide. */
-export type GuideFileItem = {
-  sources: GuideImageSource[];
+/** One document of a question's attachments. */
+export type AttachmentFileItem = {
+  sources: AttachmentSource[];
   name: string;
   size: number;
   caption: string;
@@ -69,16 +69,16 @@ type GalleryItem = {
 };
 
 /** A gallery item is a document when it carries a file name. */
-export function isGuideFileItem(item: GalleryItem | undefined): boolean {
+export function isAttachmentFileItem(item: GalleryItem | undefined): boolean {
   return !!item?.fileName;
 }
 
-export function guideFileItemsOf(question: unknown): GuideFileItem[] {
-  const gallery = (question as { guideImages?: GalleryItem[] } | undefined)?.guideImages ?? [];
-  const files: GuideFileItem[] = [];
+export function attachmentFilesOf(question: unknown): AttachmentFileItem[] {
+  const gallery = (question as { attachments?: GalleryItem[] } | undefined)?.attachments ?? [];
+  const files: AttachmentFileItem[] = [];
   for (const item of gallery) {
-    if (!item || !isGuideFileItem(item)) continue;
-    const sources = resolveGuideSources(item.imageLink, safeFileSrc);
+    if (!item || !isAttachmentFileItem(item)) continue;
+    const sources = resolveAttachmentSources(item.imageLink, safeFileSrc);
     if (!sources.length) continue;
     files.push({
       sources,
@@ -96,7 +96,7 @@ export function isolateLtr(text: string): string {
   return text ? `\u2066${text}\u2069` : "";
 }
 
-export function guideFileLabel(file: GuideFileItem): { title: string; titleDir: "auto" | "ltr"; meta: string } {
+export function attachmentFileLabel(file: AttachmentFileItem): { title: string; titleDir: "auto" | "ltr"; meta: string } {
   const size = isolateLtr(formatFileSize(file.size));
   // A file name reads left to right whatever its script, so ".docx" stays last; it sits in an
   // isolate so it cannot reorder the rest of the line (U+2066 ... U+2069).
@@ -109,7 +109,7 @@ export function guideFileLabel(file: GuideFileItem): { title: string; titleDir: 
 }
 
 /** The address of the first source that gives a safe one, or undefined. */
-export async function resolveGuideFileUrl(sources: GuideImageSource[]): Promise<string | undefined> {
+export async function resolveAttachmentFileUrl(sources: AttachmentSource[]): Promise<string | undefined> {
   for (const source of sources) {
     try {
       const url = safeFileSrc((typeof source === "function" ? await source() : source) ?? undefined);
@@ -128,8 +128,8 @@ const VIEW_TYPE: Record<string, string> = {
   csv: "text/csv;charset=utf-8",
 };
 
-export function guideFileCanOpen(name: string): boolean {
-  return guideFileExtension(name) in VIEW_TYPE;
+export function attachmentFileCanOpen(name: string): boolean {
+  return attachmentFileExtension(name) in VIEW_TYPE;
 }
 
 function clickLink(url: string, name: string, mode: "open" | "download"): void {
@@ -148,15 +148,15 @@ function clickLink(url: string, name: string, mode: "open" | "download"): void {
  * as a `blob:` of no type, which a tab would save instead of show, so it is read and given the type
  * its extension names first. Returns false when no source gave an address or the file could not be read.
  */
-export async function actOnGuideFile(file: GuideFileItem, mode: "open" | "download"): Promise<boolean> {
-  const url = await resolveGuideFileUrl(file.sources);
+export async function actOnAttachmentFile(file: AttachmentFileItem, mode: "open" | "download"): Promise<boolean> {
+  const url = await resolveAttachmentFileUrl(file.sources);
   if (!url) return false;
   const local = /^(blob|data):/i.test(url);
   try {
     if (mode === "open") {
       if (!local) return clickLink(url, file.name, mode), true;
       const blob = await (await fetch(url)).blob();
-      const typed = URL.createObjectURL(new Blob([blob], { type: VIEW_TYPE[guideFileExtension(file.name)] ?? blob.type }));
+      const typed = URL.createObjectURL(new Blob([blob], { type: VIEW_TYPE[attachmentFileExtension(file.name)] ?? blob.type }));
       clickLink(typed, file.name, mode);
       setTimeout(() => URL.revokeObjectURL(typed), 5 * 60_000);
       return true;
@@ -179,7 +179,7 @@ export async function actOnGuideFile(file: GuideFileItem, mode: "open" | "downlo
 }
 
 /** The words on a document's actions, in the form's language. */
-export function guideFileStrings(locale: string | undefined) {
+export function attachmentFileStrings(locale: string | undefined) {
   return String(locale ?? "").startsWith("fa")
     ? { open: "باز کردن", download: "دانلود", failed: "فایل باز نشد", images: "تصاویر", documents: "اسناد" }
     : { open: "Open", download: "Download", failed: "The file could not be opened", images: "Images", documents: "Documents" };

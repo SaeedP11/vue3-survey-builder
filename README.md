@@ -114,21 +114,21 @@ It also gets an `onProgress(percent)` callback (0-100) as a second argument; whi
 upload runs the builder shows its progress in a toast (an indeterminate bar until the
 first value). It is read once, when the builder mounts.
 
-#### Guide image
+#### Attachment image
 
-Every question has a **Guide image** in the designer (with a description for screen readers):
+Every question has a **Attachment image** in the designer (with a description for screen readers):
 a picture that helps answer it, such as a body diagram or a pain scale. It is picked with
 SurveyJS's file field and goes through `uploadFile` like other designer images. The form JSON
-keeps `guideImage` and `guideImageAlt`, plus a gallery, `guideImages` (an image-items list; each item has an image and an optional caption, edited in the **Images & files** tab as two sections, **Images** and **Documents**, each a grid of cards with its own add tile (a card moves only within its section): drop or pick pictures and documents, see each upload's progress, describe, reorder and remove them; a document (PDF, Word, Excel, PowerPoint, text, CSV) is an item that also keeps `fileName`, `fileType` and `fileSize`, and is shown as a row under the pictures (with both kinds, each group gets a heading in the form and the chat) that opens it in a tab when a browser can show it (PDF, TXT, CSV) and always has a Download button); it shows between the question and its answer, and in
+keeps `attachmentImage` and `attachmentImageAlt`, plus a gallery, `attachments` (an image-items list; each item has an image and an optional caption, edited in the **Images & files** tab as two sections, **Images** and **Documents**, each a grid of cards with its own add tile (a card moves only within its section): drop or pick pictures and documents, see each upload's progress, describe, reorder and remove them; a document (PDF, Word, Excel, PowerPoint, text, CSV) is an item that also keeps `fileName`, `fileType` and `fileSize`, and is shown as a row under the pictures (with both kinds, each group gets a heading in the form and the chat) that opens it in a tab when a browser can show it (PDF, TXT, CSV) and always has a Download button); it shows between the question and its answer, and in
 a bubble in chat mode.
 
-The stored value is whatever `uploadFile` returns for the `guideImage` property (or `guideImages` for a gallery picture or document; the gallery needs `uploadFile`, it never embeds a file in the form), so a host
+The stored value is whatever `uploadFile` returns for the `attachmentImage` property (or `attachments` for a gallery picture or document; the gallery needs `uploadFile`, it never embeds a file in the form), so a host
 whose links expire can store a file id instead and turn it into addresses when the form is
-shown with `setGuideImageResolver` (also exported from `/runtime`). The resolver returns one
+shown with `setAttachmentResolver` (also exported from `/runtime`). The resolver returns one
 address or a list, tried in order until one loads:
 
 ```ts
-setGuideImageResolver((value) => [`/files/${value}?token=${currentToken()}`]);
+setAttachmentResolver((value) => [`/files/${value}?token=${currentToken()}`]);
 ```
 
 #### External variables (`variables`)

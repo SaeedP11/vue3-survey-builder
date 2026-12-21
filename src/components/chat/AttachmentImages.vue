@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from "vue";
 import useLocalI18n from "../../composables/useLocalI18n";
-import { guideGallery } from "../../locales/index";
-import { guideImageLoader, type GuideImageItem } from "../../utils/registerGuideImage";
+import { attachments } from "../../locales/index";
+import { attachmentLoader, type AttachmentImageItem } from "../../utils/registerAttachments";
 
 /**
- * A question's guide pictures in a chat bubble: each loads the first of its sources that works,
+ * A question's attachment pictures in a chat bubble: each loads the first of its sources that works,
  * moves to the next when one fails, and drops out once they are used up. A caption sits under it.
  */
-const props = defineProps<{ items: GuideImageItem[]; labelled?: boolean }>();
-const { t } = useLocalI18n(guideGallery);
+const props = defineProps<{ items: AttachmentImageItem[]; labelled?: boolean }>();
+const { t } = useLocalI18n(attachments);
 
 type Shown = { src: string; alt: string; caption: string; next: () => void };
 const shown = ref<(Shown | null)[]>([]);
@@ -21,7 +21,7 @@ watch(
     loaders.forEach((loader) => loader.stop());
     shown.value = items.map(() => null);
     loaders = items.map((item, index) => {
-      const loader = guideImageLoader(
+      const loader = attachmentLoader(
         item.sources,
         (src) => (shown.value[index] = { src, alt: item.alt, caption: item.caption, next: () => void loader.next() }),
         () => (shown.value[index] = null),

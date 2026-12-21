@@ -9,8 +9,8 @@ import localeDirection from "../utils/localeDirection";
 import DOMPurify from "dompurify";
 import PersianDateTimePicker from "./PersianDateTimePicker.vue";
 import RenderResult from "./RenderResult.vue";
-import GuideImage from "./chat/GuideImage.vue";
-import { guideImageItemsOf } from "../utils/registerGuideImage";
+import AttachmentImages from "./chat/AttachmentImages.vue";
+import { attachmentImagesOf } from "../utils/registerAttachments";
 import {
   AlertCircle,
   ArrowRight,
@@ -673,8 +673,8 @@ const composerPlaceholder = computed(() => {
                   "
                 />
 
-                <!-- Guide image -->
-                <GuideImage v-if="guideImageItemsOf(msg.question).length" :items="guideImageItemsOf(msg.question)" />
+                <!-- Attachment image -->
+                <AttachmentImages v-if="attachmentImagesOf(msg.question).length" :items="attachmentImagesOf(msg.question)" />
               </div>
             </div>
           </div>

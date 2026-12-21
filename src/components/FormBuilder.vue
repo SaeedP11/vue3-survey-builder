@@ -16,8 +16,8 @@ import "survey-creator-core/i18n/persian";
 // The designer's strings above; these are the Preview tab survey's own
 import "survey-core/i18n/persian";
 import { computed, getCurrentInstance, ref, watch } from "vue";
-import GuideGalleryEditor from "./GuideGalleryEditor.vue";
-import { GUIDE_GALLERY_TYPE, setGuideGalleryUploader } from "../utils/guideGallery.ts";
+import AttachmentsEditor from "./AttachmentsEditor.vue";
+import { ATTACHMENTS_TYPE, setAttachmentUploader } from "../utils/attachmentsEditor.ts";
 import { useI18n } from "vue-i18n";
 import localeDirection, {
   type TextDirection,
@@ -35,7 +35,7 @@ const props = defineProps<{
    * image) and returns the URL the form saves. Without it the image is embedded as a data URL in
    * the form JSON, which is why images are then capped at 1 MB. Read once, when the builder mounts.
    * `onProgress` takes 0-100 as the transfer advances; the builder shows it in a progress toast.
-   * `context.property` names the property the file is for (`guideImage`, `guideImages` for a gallery picture, `logo`, ...).
+   * `context.property` names the property the file is for (`attachmentImage`, `attachments` for a gallery picture, `logo`, ...).
    */
   uploadFile?: (file: File, onProgress?: (percent: number) => void, context?: { property: string }) => Promise<string>;
 }>();
@@ -48,9 +48,9 @@ immediateWatch([direction], () => (creator.isRTL = direction.value === "rtl"));
 useJsonFormatAction(creator);
 const uploadState = ref<UploadState | null>(null);
 // The gallery editor lives in the property grid, which renders inside this app
-getCurrentInstance()?.appContext.app.component("survey-" + GUIDE_GALLERY_TYPE, GuideGalleryEditor);
-setGuideGalleryUploader(
-  props.uploadFile ? (file, onProgress) => props.uploadFile!(file, onProgress, { property: "guideImages" }) : undefined,
+getCurrentInstance()?.appContext.app.component("survey-" + ATTACHMENTS_TYPE, AttachmentsEditor);
+setAttachmentUploader(
+  props.uploadFile ? (file, onProgress) => props.uploadFile!(file, onProgress, { property: "attachments" }) : undefined,
 );
 let uploadToastTimer: ReturnType<typeof setTimeout> | undefined;
 if (props.uploadFile) {
@@ -67,7 +67,7 @@ if (props.uploadFile) {
         if (uploadState.value === state) uploadState.value = { ...state, percent };
       },
       // A gallery picture is an item's `imageLink`; name it by its list so a host can tell it from a choice's image
-      { property: (options.element as { ownerPropertyName?: string } | undefined)?.ownerPropertyName === "guideImages" ? "guideImages" : String(options.propertyName ?? "") },
+      { property: (options.element as { ownerPropertyName?: string } | undefined)?.ownerPropertyName === "attachments" ? "attachments" : String(options.propertyName ?? "") },
     ).then(
       (url) => {
         options.callback("success", url);

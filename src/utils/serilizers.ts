@@ -20,15 +20,15 @@ for (const code of ["en", "fa"] as const) {
   for (const [value, label] of Object.entries(toneStrings[code].pv)) pv[value] ??= label;
 }
 
-// The designer's labels for the guide image of a question (see registerGuideImage)
-editorLocalization.getLocale("en").pe.guideImage = "Guide image";
-editorLocalization.getLocale("en").pe.tabs.guideImages = "Images & files";
-editorLocalization.getLocale("en").pe.guideImages = "Guide images and files";
-editorLocalization.getLocale("en").pe.guideImageAlt = "Guide image description";
-editorLocalization.getLocale("fa").pe.guideImage = "تصویر راهنما";
-editorLocalization.getLocale("fa").pe.tabs.guideImages = "تصاویر و فایل‌ها";
-editorLocalization.getLocale("fa").pe.guideImages = "تصاویر و فایل‌های راهنما";
-editorLocalization.getLocale("fa").pe.guideImageAlt = "توضیح تصویر راهنما";
+// The designer's labels for the attachment image of a question (see registerAttachments)
+editorLocalization.getLocale("en").pe.attachmentImage = "Attachment image";
+editorLocalization.getLocale("en").pe.tabs.attachments = "Images & files";
+editorLocalization.getLocale("en").pe.attachments = "Attachments";
+editorLocalization.getLocale("en").pe.attachmentImageAlt = "Attachment image description";
+editorLocalization.getLocale("fa").pe.attachmentImage = "تصویر پیوست";
+editorLocalization.getLocale("fa").pe.tabs.attachments = "تصاویر و فایل‌ها";
+editorLocalization.getLocale("fa").pe.attachments = "پیوست‌ها";
+editorLocalization.getLocale("fa").pe.attachmentImageAlt = "توضیح تصویر پیوست";
 
 // Labels of the form's own properties and the option hint, which SurveyJS's language packs lack
 // (see surveyProperties and registerOptionHints).

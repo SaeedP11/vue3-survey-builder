@@ -15,7 +15,7 @@ export interface ChatMessage {
   answerHint?: boolean;
   /** The colour of a hint note; absent for the default look. */
   tone?: Tone | "";
-  /** The question's guide image, shown in its bubble: what to load it from, in order */
+  /** The question's attachment image, shown in its bubble: what to load it from, in order */
   files?: { sources: (string | (() => Promise<string | undefined | null>))[]; name: string; size: number; caption: string }[];
   images?: { sources: (string | (() => Promise<string | undefined | null>))[]; alt: string; caption: string }[];
   questionName?: string;

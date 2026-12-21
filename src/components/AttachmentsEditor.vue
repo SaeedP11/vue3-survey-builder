@@ -4,25 +4,25 @@ import { Serializer } from "survey-core";
 import useLocalI18n from "../composables/useLocalI18n.ts";
 import useColorMode from "../composables/useColorMode.ts";
 import { useSurveyCreator } from "../provider/surveyCreator";
-import { guideGallery } from "../locales/index.ts";
-import { getGuideGalleryUploader, type GuideGalleryModel } from "../utils/guideGallery.ts";
+import { attachments } from "../locales/index.ts";
+import { getAttachmentUploader, type AttachmentsModel } from "../utils/attachmentsEditor.ts";
 import {
-  GUIDE_DOCUMENT_ACCEPT,
-  GUIDE_GALLERY_ACCEPT,
+  ATTACHMENT_DOCUMENT_ACCEPT,
+  ATTACHMENT_ACCEPT,
   formatFileSize,
   isolateLtr,
-  guideFileBadge,
-  guideFileKind,
-  isGuideDocument,
-} from "../utils/guideFiles.ts";
-import GuideGalleryThumb from "./GuideGalleryThumb.vue";
+  attachmentFileBadge,
+  attachmentFileKind,
+  isAttachmentDocument,
+} from "../utils/attachmentFiles.ts";
+import AttachmentThumb from "./AttachmentThumb.vue";
 
 /**
- * The designer's editor for a question's guide images and documents: a grid of cards, each with an
- * optional description, and a tile that adds more. It reads and writes the question's `guideImages` list.
+ * The designer's editor for a question's images and documents: a grid of cards, each with an
+ * optional description, and a tile that adds more. It reads and writes the question's `attachments` list.
  */
-const props = defineProps<{ question: GuideGalleryModel }>();
-const { t } = useLocalI18n(guideGallery);
+const props = defineProps<{ question: AttachmentsModel }>();
+const { t } = useLocalI18n(attachments);
 
 type Card = {
   key: string;
@@ -50,7 +50,7 @@ type GalleryItem = {
   fileSize?: number;
   locText?: { pureText: string } };
 type Owner = {
-  guideImages?: GalleryItem[];
+  attachments?: GalleryItem[];
   registerFunctionOnPropertyValueChanged: (name: string, fn: () => void, key: string) => void;
   unRegisterFunctionOnPropertyValueChanged: (name: string, key: string) => void;
 };
@@ -60,7 +60,7 @@ let counter = 0;
 const newId = () => `${Date.now().toString(36)}${(counter++).toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
 function read(): Card[] {
-  return (owner.value?.guideImages ?? []).map((item, index) => ({
+  return (owner.value?.attachments ?? []).map((item, index) => ({
     key: `saved-${item.value ?? index}`,
     value: String(item.value ?? newId()),
     imageLink: item.imageLink ?? "",
@@ -85,7 +85,7 @@ function commit() {
   writing = true;
   try {
     // Real image items, spliced in as one change: the creator records it for undo and redo
-    const list = owner.value.guideImages as unknown[];
+    const list = owner.value.attachments as unknown[];
     const items = cards.value
       .filter((card) => card.imageLink)
       .map((card) => {
@@ -114,9 +114,9 @@ function commit() {
 }
 
 const KEY = "fb-gallery-editor";
-owner.value?.registerFunctionOnPropertyValueChanged("guideImages", refresh, KEY);
+owner.value?.registerFunctionOnPropertyValueChanged("attachments", refresh, KEY);
 onBeforeUnmount(() => {
-  owner.value?.unRegisterFunctionOnPropertyValueChanged("guideImages", KEY);
+  owner.value?.unRegisterFunctionOnPropertyValueChanged("attachments", KEY);
   cards.value.forEach((card) => card.preview && URL.revokeObjectURL(card.preview));
 });
 
@@ -128,7 +128,7 @@ async function upload(card: Card) {
   target.failed = false;
   target.percent = null;
   try {
-    const store = getGuideGalleryUploader();
+    const store = getAttachmentUploader();
     // Files are kept by the host's file service, never inside the form: without an uploader they fail
     if (!store) throw new Error("no uploader");
     const link = await store(file, (percent) => {
@@ -152,7 +152,7 @@ async function upload(card: Card) {
 
 function addFiles(files: Iterable<File> | ArrayLike<File> | null | undefined) {
   for (const file of Array.from(files ?? [])) {
-    const document = !file.type.startsWith("image/") && isGuideDocument(file);
+    const document = !file.type.startsWith("image/") && isAttachmentDocument(file);
     if (!document && !file.type.startsWith("image/")) continue;
     const card: Card = {
       key: `new-${newId()}`,
@@ -192,7 +192,7 @@ const sections = computed(() =>
 
 function pick(kind: "image" | "document") {
   if (!input.value) return;
-  input.value.accept = kind === "image" ? "image/*" : GUIDE_DOCUMENT_ACCEPT;
+  input.value.accept = kind === "image" ? "image/*" : ATTACHMENT_DOCUMENT_ACCEPT;
   input.value.click();
 }
 
@@ -246,12 +246,12 @@ const iconButton = `flex h-8 w-8 cursor-pointer items-center justify-center roun
   <div
     class="font-fb text-fb-fg"
     :style="themeVars"
-    data-fb-gallery-editor
+    data-fb-attachment-editor
     @dragover.prevent="dragging = true"
     @dragleave.self="dragging = false"
     @drop.prevent="onDrop"
   >
-    <input ref="input" type="file" :accept="GUIDE_GALLERY_ACCEPT" multiple class="hidden" data-fb-gallery-input @change="onPick" />
+    <input ref="input" type="file" :accept="ATTACHMENT_ACCEPT" multiple class="hidden" data-fb-attachment-input @change="onPick" />
 
     <button
       v-if="!cards.length"
@@ -270,7 +270,7 @@ const iconButton = `flex h-8 w-8 cursor-pointer items-center justify-center roun
       <span class="text-[12px] text-fb-fg-muted">{{ t("emptyHint") }}</span>
     </button>
 
-    <section v-for="section in sections" v-else :key="section.kind" class="mb-5 last:mb-0" :data-fb-gallery-section="section.kind">
+    <section v-for="section in sections" v-else :key="section.kind" class="mb-5 last:mb-0" :data-fb-attachment-section="section.kind">
       <h4 class="m-0 mb-2 flex items-center gap-2 text-[13px] font-semibold text-fb-fg">
         {{ t(section.kind === "image" ? "imagesTitle" : "documentsTitle") }}
         <span class="rounded-full bg-fb-surface-muted px-2 py-0.5 text-[11px] font-medium text-fb-fg-muted" aria-live="polite">{{
@@ -282,26 +282,26 @@ const iconButton = `flex h-8 w-8 cursor-pointer items-center justify-center roun
         v-for="({ card, index }, position) in section.entries"
         :key="card.key"
         class="overflow-hidden rounded-lg border border-fb-border bg-fb-surface"
-        data-fb-gallery-card
+        data-fb-attachment-card
       >
         <div class="relative aspect-4/3">
           <div
             v-if="card.fileName"
             class="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-fb-surface-muted px-2 text-center"
-            data-fb-gallery-file
+            data-fb-attachment-file
           >
             <span
               :class="[
                 'flex h-10 min-w-10 items-center justify-center rounded-md px-1.5 text-[11px] font-bold text-white',
-                badgeColor[guideFileKind(card.fileName)],
+                badgeColor[attachmentFileKind(card.fileName)],
               ]"
               aria-hidden="true"
-              >{{ guideFileBadge(card.fileName) }}</span
+              >{{ attachmentFileBadge(card.fileName) }}</span
             >
             <span dir="ltr" class="line-clamp-2 max-w-full break-all text-[12px] font-semibold text-fb-fg">{{ card.fileName }}</span>
             <span v-if="card.fileSize" class="text-[11px] text-fb-fg-muted">{{ isolateLtr(formatFileSize(card.fileSize)) }}</span>
           </div>
-          <GuideGalleryThumb v-else :link="card.imageLink" :preview="card.preview" :alt="card.text" />
+          <AttachmentThumb v-else :link="card.imageLink" :preview="card.preview" :alt="card.text" />
           <div
             v-if="card.percent !== undefined && !card.failed"
             class="absolute inset-0 flex flex-col justify-end bg-black/30"

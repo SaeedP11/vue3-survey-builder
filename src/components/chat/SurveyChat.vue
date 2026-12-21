@@ -6,8 +6,8 @@ import type { ChatBotPersona } from "../../types/chat";
 import { useSurveyChat } from "../../composables/useSurveyChat";
 import { chatQuestionRegistry } from "./registry";
 import { registerBuiltInChatQuestions } from "./registerBuiltInQuestions";
-import GuideImage from "./GuideImage.vue";
-import GuideFiles from "./GuideFiles.vue";
+import AttachmentImages from "./AttachmentImages.vue";
+import AttachmentFiles from "./AttachmentFiles.vue";
 import RenderResult from "../RenderResult.vue";
 import useLocalI18n from "../../composables/useLocalI18n";
 import useColorMode from "../../composables/useColorMode";
@@ -256,8 +256,8 @@ onMounted(() => {
           </div>
           <div dir="auto" class="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3.5 py-2.5 rounded-2xl rounded-tl-sm text-start min-w-0 text-xs leading-relaxed shadow-xs break-words">
             <div v-html="msg.text"></div>
-            <GuideImage v-if="msg.images?.length" :items="msg.images" :labelled="!!msg.files?.length" />
-            <GuideFiles v-if="msg.files?.length" :items="msg.files" :labelled="!!msg.images?.length" />
+            <AttachmentImages v-if="msg.images?.length" :items="msg.images" :labelled="!!msg.files?.length" />
+            <AttachmentFiles v-if="msg.files?.length" :items="msg.files" :labelled="!!msg.images?.length" />
           </div>
         </div>
 

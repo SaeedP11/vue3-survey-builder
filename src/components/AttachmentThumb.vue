@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from "vue";
-import { guideImageLoader, guideImageSourcesOfValue } from "../utils/registerGuideImage";
+import { attachmentLoader, attachmentSourcesOfValue } from "../utils/registerAttachments";
 
 /** A picture of the gallery editor: a local preview while it uploads, then the stored image. */
 const props = defineProps<{ link?: string; preview?: string; alt?: string }>();
@@ -16,8 +16,8 @@ watch(
     failed.value = false;
     src.value = preview ?? "";
     if (preview || !link) return;
-    loader = guideImageLoader(
-      guideImageSourcesOfValue(link),
+    loader = attachmentLoader(
+      attachmentSourcesOfValue(link),
       (next) => (src.value = next),
       () => (failed.value = true),
     );

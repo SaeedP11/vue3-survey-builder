@@ -6,7 +6,7 @@ import chartQuestionEn from "./en/chartQuestion.json";
 import chatEn from "./en/chat.json";
 import dateTimePickerEn from "./en/dateTimePicker.json";
 import chatSurveyEn from "./en/chatSurvey.json";
-import guideGalleryEn from "./en/guideGallery.json";
+import attachmentsEn from "./en/attachments.json";
 
 import surveyResultEditorFa from "./fa/surveyResultEditor.json";
 import recurringSurveyFa from "./fa/recurringSurvey.json";
@@ -16,7 +16,7 @@ import chartQuestionFa from "./fa/chartQuestion.json";
 import chatFa from "./fa/chat.json";
 import dateTimePickerFa from "./fa/dateTimePicker.json";
 import chatSurveyFa from "./fa/chatSurvey.json";
-import guideGalleryFa from "./fa/guideGallery.json";
+import attachmentsFa from "./fa/attachments.json";
 
 export const general = {
   en: generalEn,
@@ -94,7 +94,7 @@ export const chatSurvey = {
   },
 };
 
-export const guideGallery = {
-  en: guideGalleryEn,
-  fa: guideGalleryFa,
+export const attachments = {
+  en: attachmentsEn,
+  fa: attachmentsFa,
 };

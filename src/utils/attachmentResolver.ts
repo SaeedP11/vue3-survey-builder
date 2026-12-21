@@ -1,27 +1,27 @@
 /**
- * One way to load a guide file: an address, or a function that fetches it and gives back an
+ * One way to load a attachment: an address, or a function that fetches it and gives back an
  * address (a `blob:` URL of a download that needs the host's own request, say).
  */
-export type GuideImageSource = string | (() => Promise<string | undefined | null>);
+export type AttachmentSource = string | (() => Promise<string | undefined | null>);
 
 /**
- * Turns what a question stores for a guide image or document into the sources to load it from,
+ * Turns what a question stores for a attachment image or document into the sources to load it from,
  * best first. A host that keeps files behind its own download (a file id, a token that changes)
- * sets one with `setGuideImageResolver`; without it the stored value is the address.
+ * sets one with `setAttachmentResolver`; without it the stored value is the address.
  */
-export type GuideImageResolver = (value: string) => GuideImageSource | GuideImageSource[] | undefined | null;
+export type AttachmentResolver = (value: string) => AttachmentSource | AttachmentSource[] | undefined | null;
 
-let resolver: GuideImageResolver | undefined;
+let resolver: AttachmentResolver | undefined;
 
-export function setGuideImageResolver(next?: GuideImageResolver): void {
+export function setAttachmentResolver(next?: AttachmentResolver): void {
   resolver = next;
 }
 
 /** The sources for a stored value, those `safe` refuses dropped; the value itself when no resolver gives any. */
-export function resolveGuideSources(
+export function resolveAttachmentSources(
   value: string | undefined,
   safe: (src: string | undefined) => string | undefined,
-): GuideImageSource[] {
+): AttachmentSource[] {
   const stored = value?.trim();
   if (!stored) return [];
   const resolved = resolver ? [resolver(stored) ?? []].flat() : [];

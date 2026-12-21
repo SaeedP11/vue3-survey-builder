@@ -11,8 +11,8 @@ import SurveyResult from "./components/templates/SurveyResult.vue";
 import registerChartQuestion from "./utils/registerChartQuestion";
 import registerOptionHints from "./utils/registerOptionHints";
 import registerDescriptionTones from "./utils/registerDescriptionTones";
-import registerGuideImage from "./utils/registerGuideImage";
-import registerGuideGallery from "./utils/guideGallery";
+import registerAttachments from "./utils/registerAttachments";
+import registerAttachmentsEditor from "./utils/attachmentsEditor";
 import registerChartQuestionDesigner from "./utils/registerChartQuestionDesigner";
 import { patchSurveyComponents } from "./utils/patchSurveyComponents";
 import SurveyChat from "./components/chat/SurveyChat.vue";
@@ -32,8 +32,8 @@ const ChatSurvey = SurveyChat;
 registerChartQuestion();
 registerOptionHints();
 registerDescriptionTones();
-registerGuideImage();
-registerGuideGallery();
+registerAttachments();
+registerAttachmentsEditor();
 registerChartQuestionDesigner();
 patchSurveyComponents();
 registerPersianDatePicker();
@@ -44,8 +44,12 @@ export {
   useSurveyResultTemplate,
 } from "./provider/surveyResultTemplate.ts";
 
-export { setGuideImageResolver } from "./utils/registerGuideImage.ts";
-export type { GuideImageResolver } from "./utils/registerGuideImage.ts";
+export { setAttachmentResolver } from "./utils/registerAttachments.ts";
+export type { AttachmentResolver } from "./utils/registerAttachments.ts";
+/** @deprecated Renamed `setAttachmentResolver`; this alias goes in the next major version. */
+export { setAttachmentResolver as setGuideImageResolver } from "./utils/registerAttachments.ts";
+/** @deprecated Renamed `AttachmentResolver`. */
+export type { AttachmentResolver as GuideImageResolver } from "./utils/registerAttachments.ts";
 export { provideIconPicker, useIconPicker } from "./provider/iconPickerKey.ts";
 export type { IconPickerConfig } from "./provider/iconPickerKey.ts";
 export { provideResultDialogs, useResultDialogs } from "./provider/resultDialogsKey.ts";
