@@ -20,15 +20,38 @@ export function setGuideImageResolver(next?: GuideImageResolver): void {
   resolver = next;
 }
 
-/** The sources to try for a question's guide image, in order; unsafe addresses are dropped. */
-export function guideImageSourcesOf(question: unknown): GuideImageSource[] {
-  const value = (question as { guideImage?: string } | undefined)?.guideImage?.trim();
-  if (!value) return [];
-  const resolved = resolver ? [resolver(value) ?? []].flat() : [];
-  const sources = (resolved.length ? resolved : [value]).filter(
+function sourcesOfValue(value: string | undefined): GuideImageSource[] {
+  const stored = value?.trim();
+  if (!stored) return [];
+  const resolved = resolver ? [resolver(stored) ?? []].flat() : [];
+  const sources = (resolved.length ? resolved : [stored]).filter(
     (source) => typeof source === "function" || !!safeImageSrc(source),
   );
   return [...new Set(sources)];
+}
+
+/** The sources to try for a question's single guide image, in order; unsafe addresses are dropped. */
+export function guideImageSourcesOf(question: unknown): GuideImageSource[] {
+  return sourcesOfValue((question as { guideImage?: string } | undefined)?.guideImage);
+}
+
+/** One picture of a question's guide: where to load it from, its description and its caption. */
+export type GuideImageItem = { sources: GuideImageSource[]; alt: string; caption: string };
+
+/** Every guide picture of a question: the single guide image first, then its gallery, in order. */
+export function guideImageItemsOf(question: unknown): GuideImageItem[] {
+  const items: GuideImageItem[] = [];
+  const single = guideImageSourcesOf(question);
+  if (single.length) items.push({ sources: single, alt: guideImageAltOf(question), caption: "" });
+  type GalleryItem = { imageLink?: string; text?: string; locText?: { pureText: string } };
+  const gallery = (question as { guideImages?: GalleryItem[] } | undefined)?.guideImages ?? [];
+  for (const item of gallery) {
+    const sources = sourcesOfValue(item?.imageLink);
+    // `text` falls back to the item's value when no caption was typed; the caption itself does not
+    const text = (item?.locText ? item.locText.pureText : (item?.text ?? "")).trim();
+    if (sources.length) items.push({ sources, alt: text, caption: text });
+  }
+  return items;
 }
 
 /** The first address of a question's guide image when it is a plain one; "" otherwise. */
@@ -66,22 +89,18 @@ export function guideImageAltOf(question: unknown): string {
 const HOLDER_ATTR = "data-fb-guide-image";
 const watched = new WeakMap<Question, HTMLElement>();
 
-const loaders = new WeakMap<HTMLElement, { stop: () => void }>();
+const loaders = new WeakMap<HTMLElement, { stop: () => void }[]>();
 
-function paint(question: Question, root: HTMLElement) {
-  root.querySelector(`[${HOLDER_ATTR}]`)?.remove();
-  const sources = guideImageSourcesOf(question);
-  if (!sources.length) return;
+function paintItem(question: Question, item: GuideImageItem, stops: { stop: () => void }[]): HTMLElement {
   const figure = document.createElement("figure");
-  figure.setAttribute(HOLDER_ATTR, "");
-  figure.className = "fb-guide-image";
+  figure.className = "fb-guide-image__item";
   const img = document.createElement("img");
-  img.alt = guideImageAltOf(question);
+  img.alt = item.alt;
   img.loading = "lazy";
   img.decoding = "async";
   const fail = () => {
     // Say so rather than vanish: a wrong or private address is otherwise invisible
-    console.warn("[vue3-survey-builder] guide image failed to load:", sources);
+    console.warn("[vue3-survey-builder] guide image failed to load:", item.sources);
     const note = document.createElement("p");
     note.className = "fb-guide-image__error";
     note.textContent = String((question.survey as { locale?: string } | undefined)?.locale ?? "").startsWith("fa")
@@ -89,16 +108,36 @@ function paint(question: Question, root: HTMLElement) {
       : "The guide image could not be loaded";
     img.replaceWith(note);
   };
-  const loader = guideImageLoader(sources, (src) => (img.src = src), fail);
-  loaders.get(root)?.stop();
-  loaders.set(root, loader);
+  const loader = guideImageLoader(item.sources, (src) => (img.src = src), fail);
+  stops.push(loader);
   img.addEventListener("error", () => void loader.next());
   figure.appendChild(img);
+  if (item.caption) {
+    const caption = document.createElement("figcaption");
+    caption.textContent = item.caption;
+    figure.appendChild(caption);
+  }
+  void loader.next();
+  return figure;
+}
+
+function paint(question: Question, root: HTMLElement) {
+  root.querySelector(`[${HOLDER_ATTR}]`)?.remove();
+  loaders.get(root)?.forEach((loader) => loader.stop());
+  loaders.delete(root);
+  const items = guideImageItemsOf(question);
+  if (!items.length) return;
+  const holder = document.createElement("div");
+  holder.setAttribute(HOLDER_ATTR, "");
+  holder.className = "fb-guide-image";
+  if (items.length > 1) holder.classList.add("fb-guide-image--gallery");
+  const stops: { stop: () => void }[] = [];
+  loaders.set(root, stops);
+  items.forEach((item) => holder.appendChild(paintItem(question, item, stops)));
   // Between the title/description and the answer
   const header = root.querySelector(".sd-question__header");
-  if (header?.parentElement) header.after(figure);
-  else root.querySelector(".sd-question__content")?.prepend(figure);
-  void loader.next();
+  if (header?.parentElement) header.after(holder);
+  else root.querySelector(".sd-question__content")?.prepend(holder);
 }
 
 let registered = false;
@@ -119,6 +158,13 @@ export default function registerGuideImage(): void {
     type: "file",
     category: "general",
     visibleIndex: 3,
+  });
+  Serializer.addProperty("question", {
+    name: "guideImages",
+    displayName: "Guide image gallery",
+    type: "imageitemvalue[]",
+    category: "general",
+    visibleIndex: 5,
   });
   Serializer.addProperty("question", {
     name: "guideImageAlt",
@@ -142,5 +188,6 @@ export default function registerGuideImage(): void {
     };
     this.registerFunctionOnPropertyValueChanged("guideImage", repaint, "fb-guide-image");
     this.registerFunctionOnPropertyValueChanged("guideImageAlt", repaint, "fb-guide-image-alt");
+    this.registerFunctionOnPropertyValueChanged("guideImages", repaint, "fb-guide-images");
   };
 }

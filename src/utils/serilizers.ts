@@ -22,8 +22,10 @@ for (const code of ["en", "fa"] as const) {
 
 // The designer's labels for the guide image of a question (see registerGuideImage)
 editorLocalization.getLocale("en").pe.guideImage = "Guide image";
+editorLocalization.getLocale("en").pe.guideImages = "Guide image gallery";
 editorLocalization.getLocale("en").pe.guideImageAlt = "Guide image description";
 editorLocalization.getLocale("fa").pe.guideImage = "تصویر راهنما";
+editorLocalization.getLocale("fa").pe.guideImages = "گالری تصاویر راهنما";
 editorLocalization.getLocale("fa").pe.guideImageAlt = "توضیح تصویر راهنما";
 
 // Labels of the form's own properties and the option hint, which SurveyJS's language packs lack

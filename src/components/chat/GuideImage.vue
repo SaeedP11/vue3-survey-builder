@@ -1,38 +1,50 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from "vue";
-import { guideImageLoader, type GuideImageSource } from "../../utils/registerGuideImage";
+import { guideImageLoader, type GuideImageItem } from "../../utils/registerGuideImage";
 
 /**
- * A question's guide image in a chat bubble: loads the first of `sources` that works, moves to the
- * next when one fails, and takes itself out once they are used up.
+ * A question's guide pictures in a chat bubble: each loads the first of its sources that works,
+ * moves to the next when one fails, and drops out once they are used up. A caption sits under it.
  */
-const props = defineProps<{ sources: GuideImageSource[]; alt?: string }>();
+const props = defineProps<{ items: GuideImageItem[] }>();
 
-const src = ref("");
-const failed = ref(false);
-let loader: ReturnType<typeof guideImageLoader> | undefined;
+type Shown = { src: string; alt: string; caption: string; next: () => void };
+const shown = ref<(Shown | null)[]>([]);
+let loaders: { stop: () => void }[] = [];
 
 watch(
-  () => props.sources,
-  (sources) => {
-    loader?.stop();
-    src.value = "";
-    failed.value = false;
-    loader = guideImageLoader(sources, (value) => (src.value = value), () => (failed.value = true));
-    void loader.next();
+  () => props.items,
+  (items) => {
+    loaders.forEach((loader) => loader.stop());
+    shown.value = items.map(() => null);
+    loaders = items.map((item, index) => {
+      const loader = guideImageLoader(
+        item.sources,
+        (src) => (shown.value[index] = { src, alt: item.alt, caption: item.caption, next: () => void loader.next() }),
+        () => (shown.value[index] = null),
+      );
+      void loader.next();
+      return loader;
+    });
   },
   { immediate: true },
 );
-onBeforeUnmount(() => loader?.stop());
+onBeforeUnmount(() => loaders.forEach((loader) => loader.stop()));
 </script>
 
 <template>
-  <img
-    v-if="src && !failed"
-    :src="src"
-    :alt="alt || ''"
-    loading="lazy"
-    class="mt-2 mx-auto block max-h-72 max-w-full rounded-lg object-contain"
-    @error="loader?.next()"
-  />
+  <div v-if="shown.some(Boolean)" class="mt-2 flex flex-wrap justify-center gap-2">
+    <template v-for="(image, index) in shown" :key="index">
+      <figure v-if="image" class="m-0 min-w-0 max-w-full">
+        <img
+          :src="image.src"
+          :alt="image.alt"
+          loading="lazy"
+          class="mx-auto block max-h-72 max-w-full rounded-lg object-contain"
+          @error="image.next()"
+        />
+        <figcaption v-if="image.caption" class="mt-1 text-center text-[11px] opacity-70">{{ image.caption }}</figcaption>
+      </figure>
+    </template>
+  </div>
 </template>

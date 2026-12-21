@@ -16,8 +16,7 @@ export interface ChatMessage {
   /** The colour of a hint note; absent for the default look. */
   tone?: Tone | "";
   /** The question's guide image, shown in its bubble: what to load it from, in order */
-  imageSources?: (string | (() => Promise<string | undefined | null>))[];
-  imageAlt?: string;
+  images?: { sources: (string | (() => Promise<string | undefined | null>))[]; alt: string; caption: string }[];
   questionName?: string;
   questionType?: string;
   value?: unknown;

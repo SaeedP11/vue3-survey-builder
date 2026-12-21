@@ -10,7 +10,7 @@ import DOMPurify from "dompurify";
 import PersianDateTimePicker from "./PersianDateTimePicker.vue";
 import RenderResult from "./RenderResult.vue";
 import GuideImage from "./chat/GuideImage.vue";
-import { guideImageAltOf, guideImageSourcesOf } from "../utils/registerGuideImage";
+import { guideImageItemsOf } from "../utils/registerGuideImage";
 import {
   AlertCircle,
   ArrowRight,
@@ -674,11 +674,7 @@ const composerPlaceholder = computed(() => {
                 />
 
                 <!-- Guide image -->
-                <GuideImage
-                  v-if="guideImageSourcesOf(msg.question).length"
-                  :sources="guideImageSourcesOf(msg.question)"
-                  :alt="guideImageAltOf(msg.question)"
-                />
+                <GuideImage v-if="guideImageItemsOf(msg.question).length" :items="guideImageItemsOf(msg.question)" />
               </div>
             </div>
           </div>

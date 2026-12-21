@@ -119,10 +119,10 @@ first value). It is read once, when the builder mounts.
 Every question has a **Guide image** in the designer (with a description for screen readers):
 a picture that helps answer it, such as a body diagram or a pain scale. It is picked with
 SurveyJS's file field and goes through `uploadFile` like other designer images. The form JSON
-keeps `guideImage` and `guideImageAlt`; it shows between the question and its answer, and in
+keeps `guideImage` and `guideImageAlt`, plus a gallery, `guideImages` (an image-items list; each item has an image and an optional caption, edited under Guide image gallery); it shows between the question and its answer, and in
 a bubble in chat mode.
 
-The stored value is whatever `uploadFile` returns for the `guideImage` property, so a host
+The stored value is whatever `uploadFile` returns for the `guideImage` property (or `guideImages` for a gallery picture), so a host
 whose links expire can store a file id instead and turn it into addresses when the form is
 shown with `setGuideImageResolver` (also exported from `/runtime`). The resolver returns one
 address or a list, tried in order until one loads:

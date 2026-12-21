@@ -1,6 +1,6 @@
 import { Model, Serializer, type Question } from "survey-core";
 import { afterEach, describe, expect, test } from "vitest";
-import registerGuideImage, { guideImageOf, guideImageSourcesOf, setGuideImageResolver, type GuideImageSource } from "../../src/utils/registerGuideImage.ts";
+import registerGuideImage, { guideImageItemsOf, guideImageOf, guideImageSourcesOf, setGuideImageResolver, type GuideImageSource } from "../../src/utils/registerGuideImage.ts";
 
 registerGuideImage();
 
@@ -84,6 +84,53 @@ describe("guide image", () => {
       const img = render(q).querySelector<HTMLImageElement>("[data-fb-guide-image] img")!;
       await flush();
       expect(img.getAttribute("src")).toBe("blob:https://app.example/1");
+    });
+  });
+
+  describe("gallery", () => {
+    const gallery = [
+      { value: "a", imageLink: "https://cdn.example/a.png", text: "Front" },
+      { value: "b", imageLink: "https://cdn.example/b.png" },
+      { value: "c", imageLink: "javascript:alert(1)", text: "Bad" },
+    ];
+
+    test("is a serializable list property that round-trips", () => {
+      expect(Serializer.findProperty("question", "guideImages")?.type).toBe("imageitemvalue[]");
+      const q = survey({ guideImages: gallery }).getQuestionByName("q");
+      expect(q.toJSON().guideImages).toHaveLength(3);
+      expect(q.toJSON().guideImages[0]).toMatchObject({ imageLink: "https://cdn.example/a.png", text: "Front" });
+    });
+
+    test("lists the single image first, then the gallery with its captions, dropping unsafe ones", () => {
+      const q = survey({ guideImage: "https://cdn.example/one.png", guideImageAlt: "Body map", guideImages: gallery }).getQuestionByName("q");
+      const items = guideImageItemsOf(q);
+      expect(items.map((item) => item.sources)).toEqual([
+        ["https://cdn.example/one.png"],
+        ["https://cdn.example/a.png"],
+        ["https://cdn.example/b.png"],
+      ]);
+      expect(items.map((item) => item.caption)).toEqual(["", "Front", ""]);
+      expect(items[0]!.alt).toBe("Body map");
+    });
+
+    test("a gallery alone is drawn, each picture with its caption, and follows edits", async () => {
+      const q = survey({ guideImages: gallery }).getQuestionByName("q");
+      const root = render(q);
+      await flush();
+      const holder = root.querySelector("[data-fb-guide-image]")!;
+      expect(holder.classList.contains("fb-guide-image--gallery")).toBe(true);
+      expect(holder.querySelectorAll("img")).toHaveLength(2);
+      expect(holder.querySelector("figcaption")?.textContent).toBe("Front");
+      (q as unknown as { guideImages: unknown[] }).guideImages.splice(0, 1);
+      await flush();
+      expect(root.querySelectorAll("[data-fb-guide-image] img")).toHaveLength(1);
+    });
+
+    test("every picture goes through the resolver", () => {
+      setGuideImageResolver((id) => `https://files.example/${id}`);
+      const q = survey({ guideImage: "one", guideImages: [{ value: "a", imageLink: "two" }] }).getQuestionByName("q");
+      expect(guideImageItemsOf(q).map((item) => item.sources[0])).toEqual(["https://files.example/one", "https://files.example/two"]);
+      setGuideImageResolver(undefined);
     });
   });
 });
