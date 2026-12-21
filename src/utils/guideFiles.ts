@@ -91,11 +91,20 @@ export function guideFileItemsOf(question: unknown): GuideFileItem[] {
 }
 
 /** What a document's row says: the description when there is one, else its name; then name and size. */
-export function guideFileLabel(file: GuideFileItem): { title: string; meta: string } {
-  const size = formatFileSize(file.size);
+/** Text that reads left to right (a size, a file name) inside a line of either direction. */
+export function isolateLtr(text: string): string {
+  return text ? `\u2066${text}\u2069` : "";
+}
+
+export function guideFileLabel(file: GuideFileItem): { title: string; titleDir: "auto" | "ltr"; meta: string } {
+  const size = isolateLtr(formatFileSize(file.size));
+  // A file name reads left to right whatever its script, so ".docx" stays last; it sits in an
+  // isolate so it cannot reorder the rest of the line (U+2066 ... U+2069).
+  const name = file.caption ? isolateLtr(file.name) : "";
   return {
     title: file.caption || file.name,
-    meta: [file.caption ? file.name : "", size].filter(Boolean).join(" · "),
+    titleDir: file.caption ? "auto" : "ltr",
+    meta: [name, size].filter(Boolean).join(" · "),
   };
 }
 

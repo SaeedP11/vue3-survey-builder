@@ -131,7 +131,6 @@ function paintFiles(question: Question, files: GuideFileItem[]): HTMLElement {
     item.className = "fb-guide-file";
     const meta = document.createElement("span");
     meta.className = "fb-guide-file__meta";
-    meta.dir = "auto";
     meta.textContent = label.meta;
     const act = async (mode: "open" | "download") => {
       item.classList.remove("fb-guide-file--failed");
@@ -156,7 +155,7 @@ function paintFiles(question: Question, files: GuideFileItem[]): HTMLElement {
     text.className = "fb-guide-file__text";
     const title = document.createElement("span");
     title.className = "fb-guide-file__title";
-    title.dir = "auto";
+    title.dir = label.titleDir;
     title.textContent = label.title;
     text.append(title, meta);
     main.append(badge, text);

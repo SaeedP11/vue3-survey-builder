@@ -2,11 +2,14 @@
 import { computed, onBeforeUnmount, ref } from "vue";
 import { Serializer } from "survey-core";
 import useLocalI18n from "../composables/useLocalI18n.ts";
+import useColorMode from "../composables/useColorMode.ts";
+import { useSurveyCreator } from "../provider/surveyCreator";
 import { guideGallery } from "../locales/index.ts";
 import { getGuideGalleryUploader, type GuideGalleryModel } from "../utils/guideGallery.ts";
 import {
   GUIDE_GALLERY_ACCEPT,
   formatFileSize,
+  isolateLtr,
   guideFileBadge,
   guideFileKind,
   isGuideDocument,
@@ -199,6 +202,24 @@ const badgeColor = {
   text: "bg-slate-500",
   file: "bg-slate-500",
 };
+const creator = useSurveyCreator();
+const { isDark } = useColorMode();
+/** The `fb-*` colours from the creator's theme, so the cards follow light and dark. */
+const themeVars = computed<Record<string, string>>(() => {
+  void isDark.value;
+  const vars = (creator.creatorTheme?.cssVariables ?? {}) as Record<string, string>;
+  const pick = (key: string) => vars[key];
+  return {
+    "--color-fb-surface": pick("--sjs2-color-utility-surface-designer"),
+    "--color-fb-surface-muted": pick("--sjs2-color-bg-basic-tertiary"),
+    "--color-fb-fg": pick("--sjs2-color-fg-basic-primary"),
+    "--color-fb-fg-secondary": pick("--sjs2-color-fg-basic-secondary"),
+    "--color-fb-fg-muted": pick("--sjs2-color-fg-basic-tertiary"),
+    "--color-fb-border": pick("--sjs2-color-border-basic-secondary"),
+    "--color-fb-accent": pick("--sjs2-color-bg-brand-primary"),
+    "--color-fb-accent-on": pick("--sjs2-color-fg-brand-on-primary"),
+  };
+});
 const ring = "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-fb-accent";
 const iconButton = `flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-fb-fg-secondary hover:bg-fb-surface-muted disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent ${ring}`;
 </script>
@@ -206,6 +227,7 @@ const iconButton = `flex h-8 w-8 cursor-pointer items-center justify-center roun
 <template>
   <div
     class="font-fb text-fb-fg"
+    :style="themeVars"
     data-fb-gallery-editor
     @dragover.prevent="dragging = true"
     @dragleave.self="dragging = false"
@@ -253,8 +275,8 @@ const iconButton = `flex h-8 w-8 cursor-pointer items-center justify-center roun
               aria-hidden="true"
               >{{ guideFileBadge(card.fileName) }}</span
             >
-            <span dir="auto" class="line-clamp-2 max-w-full break-all text-[12px] font-semibold text-fb-fg">{{ card.fileName }}</span>
-            <span v-if="card.fileSize" class="text-[11px] text-fb-fg-muted">{{ formatFileSize(card.fileSize) }}</span>
+            <span dir="ltr" class="line-clamp-2 max-w-full break-all text-[12px] font-semibold text-fb-fg">{{ card.fileName }}</span>
+            <span v-if="card.fileSize" class="text-[11px] text-fb-fg-muted">{{ isolateLtr(formatFileSize(card.fileSize)) }}</span>
           </div>
           <GuideGalleryThumb v-else :link="card.imageLink" :preview="card.preview" :alt="card.text" />
           <div

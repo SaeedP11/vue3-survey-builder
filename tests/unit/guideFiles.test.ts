@@ -56,7 +56,7 @@ describe("guide documents", () => {
     const row = root.querySelector("[data-fb-guide-files] li.fb-guide-file")!;
     expect(row.querySelector(".fb-guide-file__badge")?.textContent).toBe("PDF");
     expect(row.querySelector(".fb-guide-file__title")?.textContent).toBe("Request form");
-    expect(row.querySelector(".fb-guide-file__meta")?.textContent).toBe("form.pdf · 240 KB");
+    expect(row.querySelector(".fb-guide-file__meta")?.textContent).toBe("\u2066form.pdf\u2069 · \u2066240 KB\u2069");
     expect(root.querySelectorAll("[data-fb-guide-image] img")).toHaveLength(1);
   });
 
@@ -138,6 +138,12 @@ describe("guide documents", () => {
     expect(guideFileBadge("report.docx")).toBe("DOCX");
     expect(formatFileSize(1536)).toBe("2 KB");
     expect(formatFileSize(2 * 1024 * 1024)).toBe("2 MB");
-    expect(guideFileLabel({ sources: [], name: "a.pdf", size: 0, caption: "" })).toEqual({ title: "a.pdf", meta: "" });
+    expect(guideFileLabel({ sources: [], name: "a.pdf", size: 0, caption: "" })).toEqual({ title: "a.pdf", titleDir: "ltr", meta: "" });
+    // a file name and a size keep their own order inside a Persian line
+    expect(guideFileLabel({ sources: [], name: "گزارش.docx", size: 1024, caption: "نامه" })).toEqual({
+      title: "نامه",
+      titleDir: "auto",
+      meta: "\u2066گزارش.docx\u2069 · \u20661 KB\u2069",
+    });
   });
 });

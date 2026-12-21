@@ -53,9 +53,9 @@ const ring = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visi
           >{{ guideFileBadge(file.name) }}</span
         >
         <span class="flex min-w-0 flex-col">
-          <span dir="auto" class="truncate text-[13px] font-semibold">{{ guideFileLabel(file).title }}</span>
+          <span :dir="guideFileLabel(file).titleDir" class="truncate text-[13px] font-semibold">{{ guideFileLabel(file).title }}</span>
           <span v-if="failed.has(file)" role="alert" class="truncate text-[11px] text-red-600">{{ t("openFailed") }}</span>
-          <span v-else-if="guideFileLabel(file).meta" dir="auto" class="truncate text-[11px] opacity-70">{{
+          <span v-else-if="guideFileLabel(file).meta" class="truncate text-[11px] opacity-70">{{
             guideFileLabel(file).meta
           }}</span>
         </span>
