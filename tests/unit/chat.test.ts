@@ -426,6 +426,67 @@ describe("SurveyChat components", () => {
     expect(wrapper.text()).toContain("Question 1");
   });
 
+  test("SurveyChat strips scripts, handlers and unsafe links from the survey's text, and keeps its formatting", async () => {
+    const evil = '<img src="x" onerror="alert(1)"><script>alert(2)</script><a href="javascript:alert(3)">link</a>';
+    const wrapper = mount(SurveyChat, {
+      props: {
+        json: {
+          chatConfig: { greeting: `Greeting ${evil}` },
+          completedHtml: `Completed ${evil}`,
+          elements: [
+            { type: "text", name: "q1", title: `<b>Title</b> ${evil}`, description: `Description ${evil}` },
+          ],
+        },
+        persona: { typingSpeedMs: 0 },
+      },
+      global: { plugins: [i18n] },
+    });
+    await flush();
+    await wrapper.find("form input").setValue("answer");
+    await wrapper.find("form").trigger("submit");
+    await flush();
+
+    for (const text of ["Greeting", "Title", "Description", "Completed"]) {
+      expect(wrapper.text()).toContain(text);
+    }
+    expect(wrapper.find("b").text()).toBe("Title");
+    expect(wrapper.html()).not.toMatch(/onerror|<script|javascript:/i);
+  });
+
+  test("SurveyChat strips markup that an answer piped into a title carries", async () => {
+    const wrapper = mount(SurveyChat, {
+      props: {
+        json: {
+          elements: [
+            { type: "text", name: "name", title: "Name" },
+            { type: "text", name: "next", title: "Hello {name}" },
+          ],
+        },
+        persona: { typingSpeedMs: 0 },
+      },
+      global: { plugins: [i18n] },
+    });
+    await flush();
+    await wrapper.find("form input").setValue('Sara<img src="x" onerror="alert(1)">');
+    await wrapper.find("form").trigger("submit");
+    await flush();
+
+    expect(wrapper.text()).toContain("Hello Sara");
+    expect(wrapper.find("img[onerror]").exists()).toBe(false);
+  });
+
+  test("SurveyChat keeps a plain < and & in a title", async () => {
+    const wrapper = mount(SurveyChat, {
+      props: {
+        json: { elements: [{ type: "text", name: "q1", title: "Is BP < 120 & stable?" }] },
+        persona: { typingSpeedMs: 0 },
+      },
+      global: { plugins: [i18n] },
+    });
+    await flush();
+    expect(wrapper.text()).toContain("Is BP < 120 & stable?");
+  });
+
   test("SurveyChatWidget opens and closes on button click", async () => {
     const wrapper = mount(SurveyChatWidget, {
       props: {

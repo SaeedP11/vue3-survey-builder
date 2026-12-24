@@ -113,9 +113,14 @@ function getPurifier(): Purifier | undefined {
   return purifier;
 }
 
-/** `html` with only safe markup left, its fixed font and neutral colours moved to the host theme; empty where there is no DOM to sanitize with. */
-export function sanitizeResultHtml(html: string | undefined): string {
+/** `html` with only safe markup left; empty where there is no DOM to sanitize with. */
+export function sanitizeHtml(html: string | undefined): string {
   if (!html || !html.trim()) return "";
   const p = getPurifier();
-  return p ? (p.sanitize(migrateResultHtmlTheme(html), CONFIG) as string) : "";
+  return p ? (p.sanitize(html, CONFIG) as string) : "";
+}
+
+/** `html` with only safe markup left, its fixed font and neutral colours moved to the host theme; empty where there is no DOM to sanitize with. */
+export function sanitizeResultHtml(html: string | undefined): string {
+  return html ? sanitizeHtml(migrateResultHtmlTheme(html)) : "";
 }

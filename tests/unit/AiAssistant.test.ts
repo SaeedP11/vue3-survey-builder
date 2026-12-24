@@ -83,16 +83,30 @@ describe("AiAssistant", () => {
     expect(wrapper.find("textarea").exists()).toBe(false);
   });
 
-  test("leaves the form alone and recovers when onSubmit throws", async () => {
-    const { wrapper, open, submit, questionNames } = setup(async () => {
-      throw new Error("network down");
-    });
+  test("says so when onSubmit throws, keeping the form, the dialog and the prompt for a retry", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = new Error("network down");
+    const onSubmit = vi.fn<() => Promise<object>>().mockRejectedValueOnce(error).mockResolvedValueOnce(GENERATED);
+    const { wrapper, open, submit, questionNames } = setup(onSubmit);
     await open();
-    await submit("x");
+    expect(wrapper.find("[role=alert]").exists()).toBe(false);
+    await submit("a form about sleep");
     await flush();
     expect(questionNames()).toEqual(["existing"]);
+    expect(wrapper.find("[role=alert]").text()).toBe("The form could not be created. Please try again.");
+    expect(wrapper.find("textarea").element.value).toBe("a form about sleep");
+    expect(logged).toHaveBeenCalledWith(expect.any(String), error);
+
+    const button = wrapper.find("button.submit-button");
+    expect(button.attributes("disabled")).toBeUndefined();
+    await button.trigger("click");
+    await flush();
+    expect(questionNames()).toEqual(["generated"]);
+    expect(wrapper.find("textarea").exists()).toBe(false);
+
     await open();
-    expect(wrapper.find("button.submit-button").attributes("disabled")).toBeUndefined();
+    expect(wrapper.find("[role=alert]").exists()).toBe(false);
+    logged.mockRestore();
   });
 
   test("ignores an empty prompt", async () => {

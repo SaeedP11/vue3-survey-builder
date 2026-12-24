@@ -13,6 +13,7 @@ import useLocalI18n from "../../composables/useLocalI18n";
 import useColorMode from "../../composables/useColorMode";
 import localeDirection, { contentDirection } from "../../utils/localeDirection";
 import { chat } from "../../locales/index";
+import { sanitizeHtml } from "../../utils/resultHtml";
 
 registerBuiltInChatQuestions();
 
@@ -100,6 +101,11 @@ const {
     persistKey: props.persistKey,
   },
   scrollContainerRef,
+);
+
+// A bot message is the form author's HTML, and a title can carry an answer (`{name}`): neither may run script
+const messageHtml = computed(() =>
+  messages.value.map((msg) => (msg.sender === "bot" ? sanitizeHtml(msg.text) : "")),
 );
 
 // Text input state for bottom input bar
@@ -239,9 +245,9 @@ onMounted(() => {
           />
           <div
             dir="auto"
-            class="border-s-2 ps-2 break-words text-start"
+            class="survey-chat-html border-s-2 ps-2 break-words text-start"
             :class="noteTones[msg.tone || 'default'].border"
-            v-html="msg.text"
+            v-html="messageHtml[idx]"
           ></div>
         </div>
 
@@ -255,7 +261,7 @@ onMounted(() => {
             <Bot class="w-3.5 h-3.5" />
           </div>
           <div dir="auto" class="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3.5 py-2.5 rounded-2xl rounded-tl-sm text-start min-w-0 text-xs leading-relaxed shadow-xs break-words">
-            <div v-html="msg.text"></div>
+            <div class="survey-chat-html" v-html="messageHtml[idx]"></div>
             <AttachmentImages v-if="msg.images?.length" :items="msg.images" :labelled="!!msg.files?.length" />
             <AttachmentFiles v-if="msg.files?.length" :items="msg.files" :labelled="!!msg.images?.length" />
           </div>
@@ -391,6 +397,11 @@ onMounted(() => {
   color: var(--color-formbilder-text, #1e293b);
   border-radius: var(--radius-formbilder, 0.75rem);
   overflow: hidden;
+}
+
+/* Contained: a fixed or absolute element in the author's HTML stays inside its message */
+.survey-chat-html {
+  contain: content;
 }
 
 @container (max-width: 400px) {

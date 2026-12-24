@@ -8,6 +8,7 @@ export interface ChatMessage {
   id: string;
   sender: MessageSender;
   timestamp: number;
+  /** A bot message's text is HTML as the form's author wrote it, not sanitized: sanitize it before `v-html`. */
   text?: string;
   /** A question's description: rendered as a muted hint note, not a bot bubble */
   hint?: boolean;

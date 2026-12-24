@@ -3,6 +3,7 @@
   "aiPromptPlaceholder": "Describe the form you want to design...",
   "aiGenerating": "Designing...",
   "aiCreate": "Create",
+  "aiFailed": "The form could not be created. Please try again.",
   "aiAssistant": "AI assistant",
   "iconSearchPlaceholder": "Search icons...",
   "formatJson": "Format JSON",

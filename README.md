@@ -317,6 +317,10 @@ const { messages, activeQuestion, isTyping, submitAnswer, editAnswer } = useSurv
 });
 ```
 
+A bot message's `text` is HTML from the survey (titles, descriptions, greeting) and may carry
+answers piped into it. `SurveyChat` sanitizes it; in your own UI, run it through a sanitizer
+such as DOMPurify before `v-html`.
+
 All standard question types (`radiogroup`, `checkbox`, `rating`, `dropdown`, `text`, `comment`, `file`, `signaturepad`, `matrix`, `ranking`, `imagepicker`) and builder widgets (`chartquestion`, gauges, thermometers) are supported. Custom question types can be registered into `chatQuestionRegistry`.
 
 #### 5. Survey Presentation Mode

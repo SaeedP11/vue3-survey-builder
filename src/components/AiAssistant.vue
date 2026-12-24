@@ -12,6 +12,7 @@ const { t } = useLocalI18n(general);
 const textareaRef = useTemplateRef("chatbox");
 const isLoading = ref(false);
 const isOpen = ref(false);
+const hasFailed = ref(false);
 const prompt = ref("");
 
 const creator = useSurveyCreator();
@@ -38,12 +39,16 @@ const handleClick = async () => {
 
   try {
     isLoading.value = true;
+    hasFailed.value = false;
     const schema = await config.onSubmit(prompt.value);
     if (schema) creator.JSON = schema;
+    isOpen.value = false;
   } catch (error) {
+    // The dialog stays open with the prompt, to try again
+    console.error("[vue3-survey-builder] AI form generation failed:", error);
+    hasFailed.value = true;
   } finally {
     isLoading.value = false;
-    isOpen.value = false;
   }
 };
 </script>
@@ -63,6 +68,8 @@ const handleClick = async () => {
       <div v-if="isLoading" class="loading-container">
         <div class="progress-line"></div>
       </div>
+
+      <p v-if="hasFailed" role="alert" class="error-message">{{ t("aiFailed") }}</p>
 
       <div class="action-wrapper">
         <button
@@ -93,6 +100,12 @@ const handleClick = async () => {
 
 .prompt-textarea:focus {
   box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.3);
+}
+
+.error-message {
+  margin: 1rem 0 0;
+  color: #fda4af;
+  font-size: 0.875rem;
 }
 
 .action-wrapper {

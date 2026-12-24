@@ -7,6 +7,7 @@ import RenderResult from "../../src/components/RenderResult.vue";
 import FormBuilder from "../../src/components/FormBuilder.vue";
 import SurveyResultRequiredToast from "../../src/components/SurveyResultRequiredToast.vue";
 import SurveyResult from "../../src/components/templates/SurveyResult.vue";
+import UploadProgressToast from "../../src/components/UploadProgressToast.vue";
 import { createTestI18n, flush } from "./helpers.ts";
 
 // The SurveyJS creator UI is replaced; the creator model behind it is real.
@@ -226,5 +227,70 @@ describe("FormBuilder", () => {
   test("shows no result until a preview is completed", () => {
     const { wrapper } = setup();
     expect(wrapper.findComponent(SurveyResult).exists()).toBe(false);
+  });
+});
+
+describe("FormBuilder's upload toast", () => {
+  /** Mounts FormBuilder with an `uploadFile` whose transfers the test drives by file name. */
+  function setupUploads() {
+    const transfers: Record<string, { progress: (percent: number) => void; done: (url: string) => void; fail: () => void }> = {};
+    const uploadFile = (file: File, onProgress?: (percent: number) => void) =>
+      new Promise<string>((resolve, reject) => {
+        transfers[file.name] = { progress: onProgress!, done: resolve, fail: () => reject(new Error("failed")) };
+      });
+    const wrapper = mount(FormBuilder, {
+      props: { json: SURVEY, uploadFile },
+      global: { plugins: [createTestI18n()] },
+      attachTo: document.body,
+    });
+    const creator = wrapper.findComponent({ name: "SurveyCreatorStub" }).props("model") as SurveyCreatorModel;
+    const pick = (name: string) => {
+      const callback = vi.fn();
+      (creator.onUploadFile as any).fire(creator, { files: [new File(["x"], name)], propertyName: "logo", callback });
+      return callback;
+    };
+    const toast = () => wrapper.findComponent(UploadProgressToast).props("upload");
+    return { transfers, pick, toast };
+  }
+
+  test("follows every progress step, then closes", async () => {
+    const { transfers, pick, toast } = setupUploads();
+    const callback = pick("a.png");
+    await nextTick();
+    expect(toast()).toEqual({ name: "a.png", percent: null });
+    for (const percent of [10, 60]) {
+      transfers["a.png"].progress(percent);
+      await nextTick();
+      expect(toast()).toEqual({ name: "a.png", percent });
+    }
+    transfers["a.png"].done("/a.png");
+    await flush();
+    expect(callback).toHaveBeenCalledWith("success", "/a.png");
+    expect(toast()).toBeNull();
+  });
+
+  test("shows the newest upload; an older one neither moves nor closes it", async () => {
+    const { transfers, pick, toast } = setupUploads();
+    pick("a.png");
+    pick("b.png");
+    transfers["b.png"].progress(30);
+    transfers["a.png"].progress(90);
+    await nextTick();
+    expect(toast()).toEqual({ name: "b.png", percent: 30 });
+    transfers["a.png"].done("/a.png");
+    await flush();
+    expect(toast()).toEqual({ name: "b.png", percent: 30 });
+  });
+
+  test("a failure stays on screen while another upload goes on", async () => {
+    const { transfers, pick, toast } = setupUploads();
+    const callback = pick("a.png");
+    pick("b.png");
+    transfers["a.png"].fail();
+    await flush();
+    transfers["b.png"].progress(50);
+    await nextTick();
+    expect(callback).toHaveBeenCalledWith("error");
+    expect(toast()).toEqual({ name: "a.png", percent: null, failed: true });
   });
 });

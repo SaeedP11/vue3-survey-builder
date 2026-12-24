@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.23.1] - 2026-12-24
+
+### Security
+- `SurveyChat` (also exported as `ChatSurvey`, and used by the inline, modal and widget chats) sanitizes the survey's greeting, titles, descriptions and closing message. It showed them as raw HTML, so a form, or an answer piped into a title, could run script in the respondent's page. A UI built on `useSurveyChat` must sanitize a bot message's `text` itself.
+
+### Fixed
+- The upload toast shows the progress `uploadFile` reports; it stayed indeterminate. With several uploads it follows the newest.
+- The AI assistant says when generating a form failed and keeps the dialog and the prompt for another try; it closed without a word.
+
 ## [3.23.0] - 2026-12-21
 
 ### Changed

@@ -53,28 +53,33 @@ setAttachmentUploader(
   props.uploadFile ? (file, onProgress) => props.uploadFile!(file, onProgress, { property: "attachments" }) : undefined,
 );
 let uploadToastTimer: ReturnType<typeof setTimeout> | undefined;
+// The upload the toast follows: the newest one, or none once a failure is shown
+let shownUpload = 0;
+let uploadCount = 0;
 if (props.uploadFile) {
   const upload = props.uploadFile;
   creator.onUploadFile.add((_sender, options) => {
     const file = options.files?.[0] as File | undefined;
     if (!file) return options.callback("error");
     clearTimeout(uploadToastTimer);
-    const state: UploadState = { name: file.name, percent: null };
-    uploadState.value = state;
+    const id = (shownUpload = ++uploadCount);
+    uploadState.value = { name: file.name, percent: null };
     upload(
       file,
       (percent) => {
-        if (uploadState.value === state) uploadState.value = { ...state, percent };
+        if (id === shownUpload) uploadState.value = { name: file.name, percent };
       },
       // A gallery picture is an item's `imageLink`; name it by its list so a host can tell it from a choice's image
       { property: (options.element as { ownerPropertyName?: string } | undefined)?.ownerPropertyName === "attachments" ? "attachments" : String(options.propertyName ?? "") },
     ).then(
       (url) => {
         options.callback("success", url);
-        if (uploadState.value?.name === state.name) uploadState.value = null;
+        if (id === shownUpload) uploadState.value = null;
       },
       () => {
         options.callback("error");
+        shownUpload = 0;
+        clearTimeout(uploadToastTimer);
         uploadState.value = { name: file.name, percent: null, failed: true };
         uploadToastTimer = setTimeout(() => (uploadState.value = null), 6000);
       },
