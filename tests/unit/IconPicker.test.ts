@@ -72,6 +72,22 @@ describe("IconPicker", () => {
     expect(logo.querySelector(".placeholder svg")).not.toBeNull();
   });
 
+  test.each(["HeartIcon", "LucideHeart", "AlertCircle"])("draws an icon saved under its other name, %s", async (icon) => {
+    const { creator } = setup({ icon });
+    const logo = renderHeader(creator.survey);
+    await flush();
+    expect(logo.querySelector(".placeholder svg")).not.toBeNull();
+  });
+
+  test("lists each icon once", async () => {
+    const { creator, search, icons } = setup();
+    renderHeader(creator.survey).click();
+    await flush();
+    await flush();
+    await search().setValue("heartpulse");
+    expect(icons().map((b) => b.attributes("title"))).toEqual(["HeartPulse"]);
+  });
+
   test("ignores an unknown saved icon", () => {
     const { creator } = setup({ icon: "NoSuchIcon" });
     expect(() => renderHeader(creator.survey)).not.toThrow();

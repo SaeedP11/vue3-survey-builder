@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - The designer's chat preview is `SurveyChat`, the chat respondents get, instead of a separate implementation.
+- `vue3-survey-builder/runtime` is 69 KB of JavaScript instead of 188 KB (brotli), and the full entry 113 KB instead of 232 KB: only the designer's icon picker loads the whole Lucide set, when it opens or draws a saved icon.
+- The icon picker lists each icon once, not again under every alias.
 - A survey given to the chat as `json` follows the app's language and light or dark mode.
 
 ### Fixed

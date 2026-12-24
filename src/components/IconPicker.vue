@@ -94,11 +94,10 @@ onScopeDispose(() => {
 const filteredIcons: Ref<[string, object][]> = computed(() => {
   if (!ALL_ICONS.value) return [];
   const query = search.value.toLowerCase();
-  return Object.entries(ALL_ICONS.value)
-    .filter(
-      ([name, component]) =>
-        typeof component !== "undefined" && name.toLowerCase().includes(query),
-    )
+  // `icons` has each icon once; the package itself also exports it under every alias, which stay
+  // good for a name saved earlier (`HeartIcon`, `AlertCircle`)
+  return Object.entries(ALL_ICONS.value.icons)
+    .filter(([name]) => name.toLowerCase().includes(query))
     .slice(0, 80);
 });
 

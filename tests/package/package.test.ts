@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
+import { brotliCompressSync } from "node:zlib";
 import { describe, expect, test } from "vitest";
 import viteConfig from "../../vite.config.ts";
 import { OWN_EXPORTS } from "../publicApi.ts";
@@ -65,6 +66,19 @@ describe("package.json", () => {
   });
 });
 
+/** A built entry and the chunks it imports up front, by file name. */
+function loadedWith(entry: string): Map<string, string> {
+  const chunks = new Map<string, string>();
+  const visit = (file: string) => {
+    if (chunks.has(file)) return;
+    const source = read(join("dist", file));
+    chunks.set(file, source);
+    for (const [, local] of source.matchAll(/(?:from|import)\s*["']\.\/([^"']+)["']/g)) visit(local);
+  };
+  visit(entry);
+  return chunks;
+}
+
 describe("the bundle", () => {
   const external = viteConfig.build!.rollupOptions!.external as (id: string) => boolean;
 
@@ -109,19 +123,21 @@ describe("the bundle", () => {
   });
 
   test("the runtime entry and the chunks it imports load no designer package", () => {
-    const seen = new Set<string>();
-    const visit = (file: string) => {
-      if (seen.has(file)) return;
-      seen.add(file);
-      const source = read(join("dist", file));
-      for (const [, local] of source.matchAll(/from\s*["']\.\/([^"']+)["']/g)) visit(local);
+    const chunks = loadedWith("runtime.mjs");
+    for (const [file, source] of chunks) {
       for (const specifier of bareImports(source)) {
         expect(peers, `${file}: ${specifier}`).toContain(packageOf(specifier));
         expect(specifier, file).not.toMatch(/^survey-creator/);
       }
-    };
-    visit("runtime.mjs");
-    expect(seen.size).toBeGreaterThan(1);
+    }
+    expect(chunks.size).toBeGreaterThan(1);
+  });
+
+  test("the runtime entry stays under 75 KB brotli, its icons only those it draws", () => {
+    const sizes = [...loadedWith("runtime.mjs")].map(([file, source]) => [file, brotliCompressSync(source).length] as const);
+    const total = sizes.reduce((sum, [, size]) => sum + size, 0);
+    // It was 188 KB while the icon picker's import brought the whole icon set along
+    expect(total, sizes.map(([file, size]) => `${file} ${size}`).join(", ")).toBeLessThan(75_000);
   });
 
   test("loads SurveyJS's Persian strings for the designer and the survey", () => {

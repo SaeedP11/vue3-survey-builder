@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin, type Rolldown } from "vite";
 import vue from "@vitejs/plugin-vue";
 
@@ -77,8 +78,46 @@ function stylesheetPerEntry(): Plugin {
   };
 }
 
+/**
+ * Points `import { Bot } from "lucide-vue-next"` at the icon's own file. The
+ * designer's icon picker loads the whole package on demand, and a chunk both it
+ * and the components import from would hold every icon (~120 KB brotli) for
+ * respondents too.
+ */
+function iconPerFile(): Plugin {
+  const files = new Map<string, string>();
+  return {
+    name: "icon-per-file",
+    apply: "build",
+    async buildStart() {
+      const entry = await this.resolve("lucide-vue-next", import.meta.filename);
+      if (!entry) this.error("lucide-vue-next is not installed");
+      const index = readFileSync(entry.id.split("?")[0], "utf8");
+      for (const [, names, file] of index.matchAll(/export \{([^}]*)\} from '\.\/(icons\/[^']+)'/g)) {
+        for (const [, name] of names.matchAll(/default as (\w+)/g)) files.set(name, file);
+      }
+    },
+    transform(code, id) {
+      if (id.includes("/node_modules/") || !code.includes("lucide-vue-next")) return;
+      return code.replace(/import\s*\{([^}]*)\}\s*from\s*["']lucide-vue-next["'];?/g, (_, names: string) =>
+        names
+          .split(",")
+          .map((name) => name.trim())
+          .filter(Boolean)
+          .map((specifier) => {
+            const [name, local = name] = specifier.split(/\s+as\s+/);
+            const file = files.get(name);
+            if (!file) this.error(`lucide-vue-next has no icon "${name}" (${id})`);
+            return `import ${local} from "lucide-vue-next/dist/esm/${file}";`;
+          })
+          .join(" "),
+      );
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: umd ? [vue()] : [vue(), stylesheetPerEntry()],
+  plugins: umd ? [vue(), iconPerFile()] : [vue(), iconPerFile(), stylesheetPerEntry()],
   build: {
     emptyOutDir: !umd,
     cssCodeSplit: !umd,
