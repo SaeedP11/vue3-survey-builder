@@ -4,8 +4,6 @@ import type { Component } from "vue";
 import type { Ref } from "vue";
 export * from "./chat";
 
-export type { ChatSurveyProps } from "../components/ChatSurvey.vue";
-
 export type SurveyAiAssitantConfig = {
   onSubmit: (
     prompt: string,

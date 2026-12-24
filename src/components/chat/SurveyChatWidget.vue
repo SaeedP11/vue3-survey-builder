@@ -16,6 +16,8 @@ const props = withDefaults(
     defaultOpen?: boolean;
     autoAdvanceOnSelect?: boolean;
     allowEditPastAnswers?: boolean;
+    allowSkip?: boolean;
+    showProgress?: boolean;
     persistKey?: string;
     direction?: "ltr" | "rtl";
   }>(),
@@ -24,12 +26,14 @@ const props = withDefaults(
     defaultOpen: false,
     autoAdvanceOnSelect: true,
     allowEditPastAnswers: true,
+    allowSkip: true,
   },
 );
 
 const emit = defineEmits<{
   complete: [result: Record<string, unknown>];
   answer: [questionName: string, value: unknown];
+  skip: [questionName: string];
   open: [];
   close: [];
 }>();
@@ -71,10 +75,13 @@ function toggle() {
           :persona="persona"
           :auto-advance-on-select="autoAdvanceOnSelect"
           :allow-edit-past-answers="allowEditPastAnswers"
+          :allow-skip="allowSkip"
+          :show-progress="showProgress"
           :persist-key="persistKey"
           :direction="direction"
           @complete="(res) => emit('complete', res)"
           @answer="(name, val) => emit('answer', name, val)"
+          @skip="(name) => emit('skip', name)"
         >
           <template #header-actions>
             <button

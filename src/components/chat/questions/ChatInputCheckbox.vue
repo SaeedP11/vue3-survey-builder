@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import type { QuestionCheckboxModel } from "survey-core";
 import { Check } from "lucide-vue-next";
 import useLocalI18n from "../../../composables/useLocalI18n";
+import useOtherChoice from "../../../composables/useOtherChoice";
 import { chat } from "../../../locales/index";
+import ChatOtherInput from "./ChatOtherInput.vue";
 
 const props = defineProps<{
   question: QuestionCheckboxModel;
 }>();
 
 const emit = defineEmits<{
-  submit: [value: unknown[]];
+  submit: [value: unknown];
 }>();
 
 const { t } = useLocalI18n(chat);
@@ -35,8 +37,14 @@ function toggle(val: unknown) {
   }
 }
 
+const { otherText, setOther } = useOtherChoice(props.question);
+const typingOther = computed(
+  () => props.question.showOtherItem && selected.value.includes(props.question.otherItem.value),
+);
+
 function confirm() {
-  emit("submit", selected.value);
+  if (!typingOther.value) emit("submit", selected.value);
+  else if (otherText.value.trim()) emit("submit", setOther([...selected.value]));
 }
 </script>
 
@@ -60,10 +68,12 @@ function confirm() {
       </button>
     </div>
 
+    <ChatOtherInput v-if="typingOther" v-model="otherText" @confirm="confirm" />
+
     <div>
       <button
         type="button"
-        :disabled="selected.length === 0 && question.isRequired"
+        :disabled="(selected.length === 0 && question.isRequired) || (typingOther && !otherText.trim())"
         class="flex w-full min-h-12 items-center justify-center gap-2 px-6 py-3 text-sm font-semibold rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:pointer-events-none text-white shadow-md shadow-emerald-600/25 transition-all active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
         @click="confirm"
       >

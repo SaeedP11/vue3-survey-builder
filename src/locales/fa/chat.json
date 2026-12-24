@@ -18,5 +18,15 @@
   "yes": "بله",
   "no": "خیر",
   "invalidInput": "لطفاً یک پاسخ معتبر وارد کنید.",
-  "close": "بستن"
+  "close": "بستن",
+  "continue": "ادامه",
+  "skip": "رد کردن",
+  "skipped": "رد شد",
+  "restart": "شروع مجدد",
+  "progress": "{current} از {total}",
+  "mobileView": "موبایل",
+  "fullView": "تمام‌عرض",
+  "otherPlaceholder": "لطفاً مشخص کنید...",
+  "noOptionsFound": "گزینه‌ای یافت نشد",
+  "chatPreviewSubtitle": "پیش‌نمایش فرم در قالب گفتگوی تعاملی"
 }

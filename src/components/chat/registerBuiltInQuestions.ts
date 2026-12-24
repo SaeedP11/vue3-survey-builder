@@ -1,4 +1,4 @@
-import type { Question } from "survey-core";
+import type { Question, QuestionBooleanModel } from "survey-core";
 import { chatQuestionRegistry } from "./registry";
 import ChatInputRadio from "./questions/ChatInputRadio.vue";
 import ChatInputCheckbox from "./questions/ChatInputCheckbox.vue";
@@ -10,6 +10,8 @@ import ChatInputSignature from "./questions/ChatInputSignature.vue";
 import ChatInputMatrix from "./questions/ChatInputMatrix.vue";
 import ChatInputRanking from "./questions/ChatInputRanking.vue";
 import ChatInputImagePicker from "./questions/ChatInputImagePicker.vue";
+import ChatInputContinue from "./questions/ChatInputContinue.vue";
+import ChatInputNative from "./questions/ChatInputNative.vue";
 import ChatWidgetAdapter from "./questions/ChatWidgetAdapter.vue";
 
 const HISTORY_STRINGS = {
@@ -20,11 +22,25 @@ const historyStrings = (question: Question) =>
   String((question?.survey as { locale?: string } | undefined)?.locale ?? "").startsWith("fa") ? HISTORY_STRINGS.fa : HISTORY_STRINGS.en;
 
 /** The choice texts of a multi-select answer, never the stored keys; a dash for none */
-function formatChoices(val: unknown, question: Question): string {
+function formatChoices(val: unknown, question: Question, separator = ", "): string {
   const values = Array.isArray(val) ? val : val == null || val === "" ? [] : [val];
   if (!values.length) return "—";
   const choices = (question as { visibleChoices?: { value: unknown; text?: string }[] }).visibleChoices ?? [];
-  return values.map((v) => choices.find((c) => c.value === v)?.text || String(v)).join(", ");
+  const other = (question as { otherItem?: { value: unknown } }).otherItem?.value;
+  return values
+    .map((v) => (v === other && question.comment) || choices.find((c) => c.value === v)?.text || String(v))
+    .join(separator);
+}
+
+/** An answer with parts (a table, a panel, several fields) on one line, by the titles SurveyJS shows. */
+function formatParts(val: unknown): string {
+  if (val === null || val === undefined || val === "") return "—";
+  if (Array.isArray(val)) return val.map(formatParts).join(" | ") || "—";
+  if (typeof val !== "object") return String(val);
+  const parts = Object.entries(val).map(([key, part]) =>
+    part !== null && typeof part === "object" ? `${key} (${formatParts(part)})` : `${key}: ${formatParts(part)}`,
+  );
+  return parts.join(", ") || "—";
 }
 
 let registered = false;
@@ -42,8 +58,8 @@ export function registerBuiltInChatQuestions(): void {
     component: ChatInputBoolean,
     placement: "inline",
     formatHistoryDisplay: (val, question) => {
-      const q = question as Question & { labelTrue?: string; labelFalse?: string };
-      return val ? q?.labelTrue || "Yes" : q?.labelFalse || "No";
+      const q = question as QuestionBooleanModel;
+      return val === q.getValueTrue() ? q.labelTrue || "Yes" : q.labelFalse || "No";
     },
   });
 
@@ -68,10 +84,6 @@ export function registerBuiltInChatQuestions(): void {
 
   // Dropdowns & Async
   chatQuestionRegistry.register("dropdown", {
-    component: ChatInputDropdown,
-    placement: "inline",
-  });
-  chatQuestionRegistry.register("asyncdropdown", {
     component: ChatInputDropdown,
     placement: "inline",
   });
@@ -103,29 +115,40 @@ export function registerBuiltInChatQuestions(): void {
   chatQuestionRegistry.register("matrix", {
     component: ChatInputMatrix,
     placement: "inline",
-    formatHistoryDisplay: (val) => {
-      if (typeof val === "object" && val !== null) {
-        return Object.entries(val)
-          .map(([k, v]) => `${k}: ${v}`)
-          .join(" | ");
-      }
-      return String(val);
-    },
+    formatHistoryDisplay: (_val, question) => formatParts(question.displayValue),
   });
-  chatQuestionRegistry.register("matrixdropdown", {
-    component: ChatInputMatrix,
+
+  // Drawn by SurveyJS: questions with parts, and the README's async dropdown
+  for (const type of ["matrixdropdown", "matrixdynamic", "multipletext", "paneldynamic"]) {
+    chatQuestionRegistry.register(type, {
+      component: ChatInputNative,
+      placement: "inline",
+      formatHistoryDisplay: (_val, question) => formatParts(question.displayValue),
+    });
+  }
+  chatQuestionRegistry.register("asyncdropdown", {
+    component: ChatInputNative,
     placement: "inline",
   });
+
+  // Read in their bubble, nothing to answer
+  for (const type of ["html", "image", "expression"]) {
+    chatQuestionRegistry.register(type, {
+      component: ChatInputContinue,
+      placement: "inline",
+    });
+  }
 
   // Ordering & Visuals
   chatQuestionRegistry.register("ranking", {
     component: ChatInputRanking,
     placement: "inline",
-    formatHistoryDisplay: (val) => (Array.isArray(val) ? val.join(" → ") : String(val)),
+    formatHistoryDisplay: (val, question) => formatChoices(val, question, " → "),
   });
   chatQuestionRegistry.register("imagepicker", {
     component: ChatInputImagePicker,
     placement: "inline",
+    formatHistoryDisplay: (val, question) => formatChoices(val, question),
   });
 
   // Custom Widgets & Gauges

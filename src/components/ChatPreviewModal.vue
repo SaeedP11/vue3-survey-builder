@@ -4,8 +4,8 @@ import { SvgRegistry } from "survey-core";
 import { useSurveyCreator } from "../provider/surveyCreator.ts";
 import useCreatorToolbarAction from "../composables/useCreatorToolbarAction.ts";
 import useLocalI18n from "../composables/useLocalI18n.ts";
-import { chatSurvey } from "../locales/index.ts";
-import ChatSurvey from "./ChatSurvey.vue";
+import { chat } from "../locales/index.ts";
+import SurveyChat from "./chat/SurveyChat.vue";
 import { RotateCcw, Smartphone, Monitor, X } from "lucide-vue-next";
 
 const CHAT_PREVIEW_ICON =
@@ -18,8 +18,11 @@ const CHAT_PREVIEW_ICON =
 
 SvgRegistry.registerIcon("icon-fb-chat-preview", CHAT_PREVIEW_ICON);
 
+/** The chat respondents get, answering faster while the author tries the form out. */
+const PERSONA = { typingSpeedMs: 150 };
+
 const creator = useSurveyCreator();
-const { t } = useLocalI18n(chatSurvey);
+const { t } = useLocalI18n(chat);
 
 const isOpen = ref(false);
 const viewMode = ref<"mobile" | "desktop">("mobile");
@@ -120,7 +123,7 @@ const surveyJson = computed(() => creator.JSON ?? {});
                 @click="viewMode = 'mobile'"
               >
                 <Smartphone class="h-3.5 w-3.5" />
-                <span class="hidden sm:inline">Mobile</span>
+                <span class="hidden sm:inline">{{ t("mobileView") }}</span>
               </button>
               <button
                 type="button"
@@ -133,7 +136,7 @@ const surveyJson = computed(() => creator.JSON ?? {});
                 @click="viewMode = 'desktop'"
               >
                 <Monitor class="h-3.5 w-3.5" />
-                <span class="hidden sm:inline">Full</span>
+                <span class="hidden sm:inline">{{ t("fullView") }}</span>
               </button>
             </div>
 
@@ -181,11 +184,11 @@ const surveyJson = computed(() => creator.JSON ?? {});
 
             <!-- Chat inside mobile frame -->
             <div class="flex-1 min-h-0">
-              <ChatSurvey
+              <SurveyChat
                 :key="`modal-chat-${chatKey}`"
                 :json="surveyJson"
-                :typing-delay="150"
-                @restart="chatKey++"
+                :persona="PERSONA"
+                show-progress
               />
             </div>
 
@@ -200,11 +203,11 @@ const surveyJson = computed(() => creator.JSON ?? {});
             v-else
             class="w-full h-full max-w-2xl rounded-xl border border-fb-border shadow-md bg-fb-surface overflow-hidden flex flex-col"
           >
-            <ChatSurvey
+            <SurveyChat
               :key="`modal-full-${chatKey}`"
               :json="surveyJson"
-              :typing-delay="150"
-              @restart="chatKey++"
+              :persona="PERSONA"
+              show-progress
             />
           </div>
         </div>

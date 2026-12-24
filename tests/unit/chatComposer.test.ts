@@ -1,7 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, test } from "vitest";
 import { Model } from "survey-core";
-import ChatSurvey from "../../src/components/ChatSurvey.vue";
 import SurveyChat from "../../src/components/chat/SurveyChat.vue";
 import { createTestI18n, flush } from "./helpers.ts";
 
@@ -12,15 +11,12 @@ const json = {
   ],
 };
 
-describe.each([
-  ["ChatSurvey", ChatSurvey, { typingDelay: 0 }],
-  ["SurveyChat", SurveyChat, { persona: { typingSpeedMs: 0 } }],
-])("%s footer", (_name, Comp, extra) => {
+describe("SurveyChat footer", () => {
   test("options without a composer for choices, composer for text", async () => {
     const survey = new Model(json);
-    const wrapper = mount(Comp as never, {
+    const wrapper = mount(SurveyChat, {
       global: { plugins: [createTestI18n("en")] },
-      props: { model: survey, ...extra } as never,
+      props: { model: survey, persona: { typingSpeedMs: 0 } },
     });
     await flush();
     let footer = wrapper.find("footer");

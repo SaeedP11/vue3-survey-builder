@@ -1,5 +1,6 @@
 import type { Question } from "survey-core";
 import type { ChatQuestionRegistration } from "../../types/chat";
+import { formatDateTimeAnswer, isDateTimeQuestion } from "../../utils/dateTimeQuestion";
 
 export class ChatQuestionRegistry {
   private registry = new Map<string, ChatQuestionRegistration>();
@@ -24,6 +25,7 @@ export class ChatQuestionRegistry {
     if (value === null || value === undefined || value === "") {
       return "";
     }
+    if (isDateTimeQuestion(question)) return formatDateTimeAnswer(value, question);
     if (typeof value === "object") {
       if (Array.isArray(value)) {
         return value.join(", ");

@@ -5,7 +5,6 @@ import generalEn from "./en/general.json";
 import chartQuestionEn from "./en/chartQuestion.json";
 import chatEn from "./en/chat.json";
 import dateTimePickerEn from "./en/dateTimePicker.json";
-import chatSurveyEn from "./en/chatSurvey.json";
 import attachmentsEn from "./en/attachments.json";
 
 import surveyResultEditorFa from "./fa/surveyResultEditor.json";
@@ -15,7 +14,6 @@ import generalFa from "./fa/general.json";
 import chartQuestionFa from "./fa/chartQuestion.json";
 import chatFa from "./fa/chat.json";
 import dateTimePickerFa from "./fa/dateTimePicker.json";
-import chatSurveyFa from "./fa/chatSurvey.json";
 import attachmentsFa from "./fa/attachments.json";
 
 export const general = {
@@ -80,17 +78,6 @@ export const dateTimePicker = {
   fa: {
     ...general.fa,
     ...dateTimePickerFa,
-  },
-};
-
-export const chatSurvey = {
-  en: {
-    ...general.en,
-    ...chatSurveyEn,
-  },
-  fa: {
-    ...general.fa,
-    ...chatSurveyFa,
   },
 };
 

@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from "vue";
-import type { SurveyModel } from "survey-core";
+import { DefaultDarkPanelless, DefaultLightPanelless } from "survey-core/themes";
+// The survey's own Persian strings (buttons, errors); SurveyJS ships each language separately
+import "survey-core/i18n/persian";
 import { ArrowRight, Send, Pencil, Bot, User, AlertCircle, RefreshCw, Info, CircleCheck, TriangleAlert, OctagonAlert } from "lucide-vue-next";
-import type { ChatBotPersona } from "../../types/chat";
-import { useSurveyChat } from "../../composables/useSurveyChat";
+import type { SurveyChatProps } from "../../types/chat";
+import { isDisplayOnly, useSurveyChat } from "../../composables/useSurveyChat";
 import { chatQuestionRegistry } from "./registry";
 import { registerBuiltInChatQuestions } from "./registerBuiltInQuestions";
+import ChatInputDate from "./questions/ChatInputDate.vue";
 import AttachmentImages from "./AttachmentImages.vue";
 import AttachmentFiles from "./AttachmentFiles.vue";
 import RenderResult from "../RenderResult.vue";
@@ -13,29 +16,22 @@ import useLocalI18n from "../../composables/useLocalI18n";
 import useColorMode from "../../composables/useColorMode";
 import localeDirection, { contentDirection } from "../../utils/localeDirection";
 import { chat } from "../../locales/index";
+import { isDateTimeQuestion } from "../../utils/dateTimeQuestion";
+import immediateWatch from "../../utils/immediateWatch";
 import { sanitizeHtml } from "../../utils/resultHtml";
 
 registerBuiltInChatQuestions();
 
-const props = withDefaults(
-  defineProps<{
-    json?: object;
-    model?: SurveyModel;
-    persona?: ChatBotPersona;
-    autoAdvanceOnSelect?: boolean;
-    allowEditPastAnswers?: boolean;
-    persistKey?: string;
-    direction?: "ltr" | "rtl";
-  }>(),
-  {
-    autoAdvanceOnSelect: true,
-    allowEditPastAnswers: true,
-  },
-);
+const props = withDefaults(defineProps<SurveyChatProps>(), {
+  autoAdvanceOnSelect: true,
+  allowEditPastAnswers: true,
+  allowSkip: true,
+});
 
 const emit = defineEmits<{
   complete: [result: Record<string, unknown>];
   answer: [questionName: string, value: unknown];
+  skip: [questionName: string];
   restart: [];
 }>();
 
@@ -87,10 +83,12 @@ const {
   isCompleted,
   errorMessage,
   startButtonLabel,
+  progress,
   begin,
   start,
   restart: restartChat,
   submitAnswer,
+  skipQuestion,
   editAnswer,
 } = useSurveyChat(
   effectiveSurvey.value,
@@ -103,15 +101,30 @@ const {
   scrollContainerRef,
 );
 
+// A model built here from `json` follows the app; a host's own model is the host's to set up
+if (!props.model) {
+  immediateWatch([locale], () => (survey.value.locale = locale.value));
+  immediateWatch([isDark], () => {
+    survey.value.applyTheme(isDark.value ? DefaultDarkPanelless : DefaultLightPanelless);
+  });
+}
+
 // A bot message is the form author's HTML, and a title can carry an answer (`{name}`): neither may run script
 const messageHtml = computed(() =>
   messages.value.map((msg) => (msg.sender === "bot" ? sanitizeHtml(msg.text) : "")),
 );
 
 // Text input state for bottom input bar
-const textInputValue = ref<string>("");
+// `v-model` gives a number for a number field
+const textInputValue = ref<string | number>("");
+const typedText = computed(() => String(textInputValue.value).trim());
+// A question that already has a value (a default, or one the host set) starts from it
+watch(activeQuestion, (question) => {
+  const value = question?.value;
+  textInputValue.value = typeof value === "string" || typeof value === "number" ? String(value) : "";
+});
 // Follows what is typed, and the interface direction while the field is empty.
-const inputDirection = computed(() => contentDirection(textInputValue.value, direction.value));
+const inputDirection = computed(() => contentDirection(typedText.value, direction.value));
 
 // Active question component resolution
 const activeQuestionRegistration = computed(() => {
@@ -120,10 +133,19 @@ const activeQuestionRegistration = computed(() => {
 });
 
 // The options tray: the question's registered input, shown in the footer
-const trayComponent = computed(() => activeQuestionRegistration.value?.component);
-// The composer is for typed answers only: text, comments and types without a registered input
+const trayComponent = computed(
+  () => activeQuestionRegistration.value?.component ?? (isDateTimeQuestion(activeQuestion.value) ? ChatInputDate : undefined),
+);
+// The composer is for typed answers only: text, comments and types without an input of their own
 const showComposer = computed(
-  () => !!activeQuestion.value && (!trayComponent.value || ["text", "comment"].includes(activeQuestion.value.getType())),
+  () =>
+    !!activeQuestion.value &&
+    !isDateTimeQuestion(activeQuestion.value) &&
+    (!trayComponent.value || ["text", "comment"].includes(activeQuestion.value.getType())),
+);
+const showSkip = computed(
+  () =>
+    props.allowSkip && !!activeQuestion.value && !activeQuestion.value.isRequired && !isDisplayOnly(activeQuestion.value),
 );
 const showStart = computed(() => startButtonLabel.value !== null && !isTyping.value && !isCompleted.value);
 const showFooter = computed(() => showStart.value || (!isCompleted.value && !!activeQuestion.value));
@@ -132,23 +154,27 @@ const useTextarea = computed(() => activeQuestion.value?.getType() !== "text");
 
 function handleTextSubmit() {
   if (!activeQuestion.value) return;
-  const val = textInputValue.value.trim();
-  if (!val && activeQuestion.value.isRequired) return;
+  const val = typedText.value;
+  if (!val) return handleSkip();
 
   const currentQ = activeQuestion.value;
   submitAnswer(currentQ, val).then((success) => {
     if (success) {
-      textInputValue.value = "";
       emit("answer", currentQ.name, val);
     }
   });
+}
+
+function handleSkip() {
+  const question = activeQuestion.value;
+  if (question && skipQuestion(question)) emit("skip", question.name);
 }
 
 function handleInlineSubmit(val: unknown) {
   if (!activeQuestion.value) return;
   const currentQ = activeQuestion.value;
   submitAnswer(currentQ, val).then((success) => {
-    if (success) {
+    if (success && !isDisplayOnly(currentQ)) {
       emit("answer", currentQ.name, val);
     }
   });
@@ -213,6 +239,8 @@ onMounted(() => {
           <button
             v-if="isCompleted"
             type="button"
+            :title="t('restart')"
+            :aria-label="t('restart')"
             class="p-1.5 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             @click="handleRestart"
           >
@@ -221,6 +249,28 @@ onMounted(() => {
         </slot>
       </div>
     </header>
+
+    <div
+      v-if="showProgress && progress.total > 0"
+      class="survey-chat-progress flex shrink-0 items-center gap-3 px-4 py-2 border-b border-slate-200 dark:border-slate-800"
+    >
+      <div
+        role="progressbar"
+        class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
+        :aria-valuenow="progress.done"
+        aria-valuemin="0"
+        :aria-valuemax="progress.total"
+        :aria-label="t('progress', { current: progress.done, total: progress.total })"
+      >
+        <div
+          class="h-full rounded-full bg-blue-600 transition-[width] duration-300 ease-out motion-reduce:transition-none"
+          :style="{ width: `${(progress.done / progress.total) * 100}%` }"
+        ></div>
+      </div>
+      <span class="text-[11px] tabular-nums text-slate-600 dark:text-slate-300" aria-hidden="true">
+        {{ t("progress", { current: progress.done, total: progress.total }) }}
+      </span>
+    </div>
 
     <!-- Message Stream -->
     <div
@@ -261,7 +311,7 @@ onMounted(() => {
             <Bot class="w-3.5 h-3.5" />
           </div>
           <div dir="auto" class="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3.5 py-2.5 rounded-2xl rounded-tl-sm text-start min-w-0 text-xs leading-relaxed shadow-xs break-words">
-            <div class="survey-chat-html" v-html="messageHtml[idx]"></div>
+            <div v-if="messageHtml[idx]" class="survey-chat-html" v-html="messageHtml[idx]"></div>
             <AttachmentImages v-if="msg.images?.length" :items="msg.images" :labelled="!!msg.files?.length" />
             <AttachmentFiles v-if="msg.files?.length" :items="msg.files" :labelled="!!msg.images?.length" />
           </div>
@@ -284,7 +334,8 @@ onMounted(() => {
           </button>
 
           <div dir="auto" class="bg-blue-600 text-white px-3.5 py-2 rounded-2xl rounded-tr-sm text-xs text-start shadow-xs break-words min-w-0">
-            <span>{{ msg.renderedDisplayValue || msg.value }}</span>
+            <span v-if="msg.skipped" class="italic opacity-80">{{ t("skipped") }}</span>
+            <span v-else>{{ msg.renderedDisplayValue || msg.value }}</span>
           </div>
 
           <div class="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300 flex items-center justify-center text-[10px] shrink-0 mb-0.5">
@@ -343,7 +394,7 @@ onMounted(() => {
       <div
         v-if="activeQuestion && trayComponent"
         dir="ltr"
-        class="survey-chat-tray max-h-64 overflow-y-auto px-3 pb-1"
+        class="survey-chat-tray max-h-96 overflow-y-auto px-3 pb-1"
       >
         <component
           :is="trayComponent"
@@ -375,13 +426,23 @@ onMounted(() => {
 
         <button
           type="submit"
-          :disabled="!textInputValue.trim() && !!activeQuestion?.isRequired"
+          :disabled="!typedText && !!activeQuestion?.isRequired"
           class="p-2 rounded-full bg-blue-600 disabled:opacity-40 disabled:pointer-events-none text-white hover:bg-blue-700 transition-colors cursor-pointer shrink-0"
           :title="t('send')"
         >
           <Send class="w-3.5 h-3.5 rtl:rotate-180" />
         </button>
       </form>
+
+      <div v-if="showSkip" class="flex justify-center px-3 pb-2">
+        <button
+          type="button"
+          class="survey-chat-skip min-h-9 rounded-lg px-4 text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+          @click="handleSkip"
+        >
+          {{ t("skip") }}
+        </button>
+      </div>
     </footer>
   </div>
 </template>

@@ -26,7 +26,7 @@ function selectValue(colVal: unknown) {
   const row = rows[currentRowIndex.value];
   if (!row) return;
 
-  values.value[row.value] = colVal;
+  values.value[row.name] = colVal;
 
   if (currentRowIndex.value < rows.length - 1) {
     currentRowIndex.value++;
@@ -55,7 +55,7 @@ function selectValue(colVal: unknown) {
           type="button"
           class="flex-1 min-w-20 min-h-11 py-2.5 px-3 text-sm rounded-2xl border-2 text-center transition-all cursor-pointer"
           :class="
-            values[rows[currentRowIndex]?.value] === col.value
+            values[rows[currentRowIndex]?.name] === col.value
               ? 'bg-blue-600 text-white border-blue-600 font-semibold shadow-xs'
               : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-blue-400'
           "

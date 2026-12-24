@@ -27,6 +27,7 @@ import {
   WEEKDAY_SHORT_EN,
   WEEKDAY_SHORT_FA,
 } from "../utils/jalaali";
+import { displayDateTime } from "../utils/dateTimeQuestion";
 
 const props = defineProps<{
   question?: any;
@@ -38,6 +39,8 @@ const props = defineProps<{
   readOnly?: boolean;
   min?: string;
   max?: string;
+  /** Shows the calendar itself, always open, instead of a field that opens it. */
+  inline?: boolean;
   getRef?: (el: any) => void;
 }>();
 
@@ -142,23 +145,9 @@ function syncFromValue(val: unknown) {
 watch(currentValue, (v) => syncFromValue(v), { immediate: true });
 
 // Formatted display string
-const displayValue = computed(() => {
-  if (!currentValue.value) return "";
-  const parsed = parseDateOrDateTime(currentValue.value);
-  if (!parsed) return String(currentValue.value);
-
-  let text = "";
-  if (effectiveMode.value === "time") {
-    text = `${pad2(parsed.hour)}:${pad2(parsed.minute)}`;
-  } else if (effectiveMode.value === "datetime") {
-    const dateStr = formatJalaaliDate(parsed.jy, parsed.jm, parsed.jd);
-    text = `${dateStr} ${pad2(parsed.hour)}:${pad2(parsed.minute)}`;
-  } else {
-    text = formatJalaaliDate(parsed.jy, parsed.jm, parsed.jd);
-  }
-
-  return isRTL.value ? toPersianDigits(text) : text;
-});
+const displayValue = computed(() =>
+  displayDateTime(currentValue.value, effectiveMode.value, isRTL.value),
+);
 
 const renderedPlaceholder = computed(() => {
   if (props.placeholder) return props.placeholder;
@@ -527,6 +516,7 @@ function formatNum(num: number | string): string {
   >
     <!-- Display Input Container -->
     <div
+      v-if="!inline"
       class="fb-datetime-picker__input-wrapper flex items-center w-full rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 transition-colors focus-within:border-primary-500 focus-within:ring-1 focus-within:ring-primary-500"
       :class="{
         'opacity-60 cursor-not-allowed': isDisabled,
@@ -608,11 +598,15 @@ function formatNum(num: number | string): string {
 
     <!-- Dropdown / Popover Dialog -->
     <div
-      v-if="isOpen"
-      class="fb-datetime-picker__popover absolute z-50 mt-1 w-72 sm:w-80 max-w-[calc(100vw-2rem)] sm:max-w-none rounded-lg shadow-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 p-3 text-sm animate-in fade-in"
-      :class="isRTL ? 'right-0' : 'left-0'"
-      role="dialog"
-      aria-modal="true"
+      v-if="isOpen || inline"
+      class="fb-datetime-picker__popover w-72 sm:w-80 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 p-3 text-sm animate-in fade-in"
+      :class="
+        inline
+          ? 'mx-auto max-w-full'
+          : ['absolute z-50 mt-1 max-w-[calc(100vw-2rem)] sm:max-w-none shadow-xl', isRTL ? 'right-0' : 'left-0']
+      "
+      :role="inline ? 'group' : 'dialog'"
+      :aria-modal="inline ? undefined : true"
     >
       <!-- Date View Header (if mode is date or datetime) -->
       <div v-if="effectiveMode !== 'time'" class="fb-datetime-picker__header mb-3">
@@ -828,7 +822,7 @@ function formatNum(num: number | string): string {
             {{ effectiveMode === 'time' ? t("now") : t("today") }}
           </button>
           <button
-            v-if="currentValue"
+            v-if="currentValue && !inline"
             type="button"
             class="fb-datetime-picker__clear-footer text-red-500 hover:text-red-600 font-medium transition-colors"
             @click="clearValue"

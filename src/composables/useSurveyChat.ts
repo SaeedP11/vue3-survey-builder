@@ -1,11 +1,55 @@
-import { ref, computed, nextTick, shallowRef, type Ref } from "vue";
-import { Model, type Question, type QuestionSelectBase, type SurveyModel } from "survey-core";
+import { ref, computed, getCurrentScope, nextTick, onScopeDispose, shallowRef, toRaw, type Ref } from "vue";
+import {
+  Model,
+  type Question,
+  type QuestionHtmlModel,
+  type QuestionImageModel,
+  type QuestionSelectBase,
+  type SurveyModel,
+} from "survey-core";
 import type { ChatMessage, SurveyChatOptions } from "../types/chat";
 import { chatQuestionRegistry } from "../components/chat/registry";
 import { selectedOptionHintItems } from "../utils/registerOptionHints";
 import { normalizeTone } from "../utils/tones";
 import { attachmentFilesOf } from "../utils/attachmentFiles";
-import { attachmentImagesOf } from "../utils/registerAttachments";
+import { attachmentImagesOf, type AttachmentImageItem } from "../utils/registerAttachments";
+
+const escapeText = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+/** A question that shows something and takes no answer: HTML, an image, an expression, a chart. */
+export const isDisplayOnly = (question: Question): boolean =>
+  (question as unknown as { hasInput?: boolean }).hasInput === false;
+
+/** The HTML of a question's bubble: its title, or what a display-only question shows. */
+function questionHtml(question: Question): string {
+  const title = question.locTitle?.renderedHtml || question.title || question.name;
+  switch (question.getType()) {
+    case "html":
+      return (question as QuestionHtmlModel).locHtml.renderedHtml ?? "";
+    case "image":
+      return question.locTitle.isEmpty ? "" : title;
+    case "expression":
+      return `${title}: ${escapeText(String(question.displayValue ?? ""))}`;
+    default:
+      return title;
+  }
+}
+
+/** The picture an image question shows, as a bubble's image. */
+function shownImage(question: Question): AttachmentImageItem[] {
+  if (question.getType() !== "image") return [];
+  const { imageLink, altText } = question as QuestionImageModel;
+  return imageLink ? [{ sources: [imageLink], alt: altText ?? "", caption: "" }] : [];
+}
+
+/** The browser's storage; undefined where there is none or the page may not use it. */
+function browserStorage(): Storage | undefined {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
 
 export function useSurveyChat(
   surveyInput: SurveyModel | Ref<SurveyModel> | object,
@@ -13,7 +57,9 @@ export function useSurveyChat(
   externalScrollContainerRef?: Ref<HTMLElement | null>,
 ) {
   const surveyModel = computed<SurveyModel>(() => {
-    const raw = "value" in surveyInput ? surveyInput.value : surveyInput;
+    // A model a host keeps in `ref()` comes as a deep proxy, through which SurveyJS's own components
+    // would re-render each other without end
+    const raw = toRaw("value" in surveyInput ? surveyInput.value : surveyInput);
     if (raw instanceof Model) {
       return raw;
     }
@@ -29,15 +75,39 @@ export function useSurveyChat(
   // Label of the start button while the chat waits for it (`""` = the locale's default label)
   const startButtonLabel = ref<string | null>(null);
 
-  // Restore persistence if requested
-  if (options.persistKey && typeof window !== "undefined") {
+  // The questions a saved session had already gone through, in order; `start` replays them once
+  let resumed: string[] = [];
+  const store = options.persistKey ? browserStorage() : undefined;
+  const dataKey = options.persistKey ?? "";
+  const passedKey = `${dataKey}:passed`;
+
+  if (store) {
     try {
-      const saved = localStorage.getItem(options.persistKey);
+      const saved = store.getItem(dataKey);
       if (saved) {
         surveyModel.value.data = JSON.parse(saved);
+        resumed = JSON.parse(store.getItem(passedKey) ?? "[]");
       }
     } catch {
       // Ignore localStorage parse errors
+    }
+  }
+
+  function saveProgress(): void {
+    try {
+      store?.setItem(dataKey, JSON.stringify(surveyModel.value.data));
+      store?.setItem(passedKey, JSON.stringify([...passedNames()]));
+    } catch {
+      // Ignore quota errors
+    }
+  }
+
+  function clearProgress(): void {
+    try {
+      store?.removeItem(dataKey);
+      store?.removeItem(passedKey);
+    } catch {
+      // Ignore
     }
   }
 
@@ -49,15 +119,26 @@ export function useSurveyChat(
     });
   }
 
-  async function pushBotMessage(text: string): Promise<void> {
+  // Each bot turn takes a number; a turn that is still "typing" when a newer one
+  // starts (an edit, a restart) or the chat unmounts says nothing.
+  let turn = 0;
+  if (getCurrentScope()) onScopeDispose(() => turn++);
+
+  /** Shows the typing dots for the persona's delay; false when the chat has moved on meanwhile. */
+  async function typing(): Promise<boolean> {
+    const own = ++turn;
     const delay = options.persona?.typingSpeedMs ?? 300;
+    isTyping.value = delay > 0;
     if (delay > 0) {
-      isTyping.value = true;
       scrollToBottom();
       await new Promise((resolve) => setTimeout(resolve, delay));
+      if (own !== turn) return false;
       isTyping.value = false;
     }
+    return true;
+  }
 
+  function addBotMessage(text: string): void {
     messages.value.push({
       id: `bot-msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       sender: "bot",
@@ -67,26 +148,23 @@ export function useSurveyChat(
     scrollToBottom();
   }
 
-  async function pushBotQuestion(question: Question): Promise<void> {
-    const delay = options.persona?.typingSpeedMs ?? 300;
-    if (delay > 0) {
-      isTyping.value = true;
-      scrollToBottom();
-      await new Promise((resolve) => setTimeout(resolve, delay));
-      isTyping.value = false;
-    }
+  async function pushBotMessage(text: string): Promise<boolean> {
+    if (!(await typing())) return false;
+    addBotMessage(text);
+    return true;
+  }
 
-    const questionTitle = question.locTitle?.renderedHtml || question.title || question.name;
+  function addBotQuestion(question: Question): void {
     const questionDescription = question.locDescription?.renderedHtml || question.description;
 
     messages.value.push({
       id: `bot-q-${question.name}-${Date.now()}`,
       sender: "bot",
       timestamp: Date.now(),
-      text: questionTitle,
+      text: questionHtml(question),
       questionName: question.name,
       questionType: question.getType(),
-      images: attachmentImagesOf(question),
+      images: [...shownImage(question), ...attachmentImagesOf(question)],
       files: attachmentFilesOf(question),
     });
 
@@ -100,10 +178,27 @@ export function useSurveyChat(
         tone: normalizeTone((question as { descriptionTone?: unknown }).descriptionTone),
       });
     }
+  }
 
+  async function pushBotQuestion(question: Question): Promise<void> {
+    if (!(await typing())) return;
+    addBotQuestion(question);
     activeQuestion.value = question;
     scrollToBottom();
   }
+
+  /** The questions the chat has asked and got past: every one it shows but the active one. */
+  function passedNames(): Set<string> {
+    const names = messages.value.flatMap((m) => (m.sender === "bot" && m.questionName ? [m.questionName] : []));
+    return new Set(names.filter((name) => name !== activeQuestion.value?.name));
+  }
+
+  /** How many of the questions that take an answer are done; the total follows the survey's conditions. */
+  const progress = computed(() => {
+    const passed = passedNames();
+    const names = surveyModel.value.getAllQuestions(true).filter((q) => !isDisplayOnly(q)).map((q) => q.name);
+    return { done: isCompleted.value ? names.length : names.filter((n) => passed.has(n)).length, total: names.length };
+  });
 
   function advanceToNextQuestion(): void {
     if (isCompleted.value) return;
@@ -111,15 +206,9 @@ export function useSurveyChat(
     // Get all currently visible questions based on expressions & visibleIf
     const visibleQuestions = surveyModel.value.getAllQuestions(true);
 
-    // Find the answered questions so far in the chat
-    const answeredNames = new Set(
-      messages.value
-        .filter((m) => m.sender === "user" && m.questionName)
-        .map((m) => m.questionName!),
-    );
-
-    // Locate the first unanswered visible question
-    const nextQ = visibleQuestions.find((q) => !answeredNames.has(q.name));
+    // Locate the first one not gone through yet
+    const passed = passedNames();
+    const nextQ = visibleQuestions.find((q) => !passed.has(q.name));
 
     if (nextQ) {
       pushBotQuestion(nextQ);
@@ -128,62 +217,82 @@ export function useSurveyChat(
     }
   }
 
-  async function submitAnswer(question: Question, value: unknown): Promise<boolean> {
-    errorMessage.value = null;
-
-    // Set and validate
-    question.value = value;
-    surveyModel.value.setValue(question.name, value);
-
-    if (question.hasErrors(true)) {
-      const err = question.errors[0]?.text || "Invalid answer";
-      errorMessage.value = err;
-      scrollToBottom();
-      return false;
-    }
-
-    // Persist if enabled
-    if (options.persistKey && typeof window !== "undefined") {
-      try {
-        localStorage.setItem(options.persistKey, JSON.stringify(surveyModel.value.data));
-      } catch {
-        // Ignore quota errors
-      }
-    }
-
-    // Add user message bubble
-    const displayVal = chatQuestionRegistry.formatValue(value, question);
+  /** The user's answer as a bubble, and the hints of the options picked as notes under it. */
+  function addAnswer(question: Question, value: unknown): void {
     messages.value.push({
       id: `user-ans-${question.name}-${Date.now()}`,
       sender: "user",
       timestamp: Date.now(),
       value,
-      renderedDisplayValue: displayVal,
+      renderedDisplayValue: chatQuestionRegistry.formatValue(value, question),
       questionName: question.name,
       questionType: question.getType(),
       canEdit: options.allowEditPastAnswers ?? true,
     });
 
-    // The hints of the options picked, as notes under the answer
     if ("visibleChoices" in question) {
       for (const hint of selectedOptionHintItems(question as QuestionSelectBase)) {
         messages.value.push({
           id: `bot-hint-${question.name}-${Date.now()}-${messages.value.length}`,
           sender: "bot",
           timestamp: Date.now(),
-          text: hint.text.replace(/&/g, "&amp;").replace(/</g, "&lt;"),
+          text: escapeText(hint.text),
           hint: true,
           answerHint: true,
           tone: hint.tone,
         });
       }
     }
+  }
 
+  function addSkipped(question: Question): void {
+    messages.value.push({
+      id: `user-skip-${question.name}-${Date.now()}`,
+      sender: "user",
+      timestamp: Date.now(),
+      questionName: question.name,
+      questionType: question.getType(),
+      canEdit: options.allowEditPastAnswers ?? true,
+      skipped: true,
+    });
+  }
+
+  /** Leaves the question just dealt with and moves on to the next. */
+  function leaveQuestion(): void {
     activeQuestion.value = null;
+    saveProgress();
     scrollToBottom();
-
-    // Advance
     advanceToNextQuestion();
+  }
+
+  /** Answers the question. For one that only shows something (HTML, an image, a chart) this just moves on. */
+  async function submitAnswer(question: Question, value: unknown): Promise<boolean> {
+    errorMessage.value = null;
+
+    if (!isDisplayOnly(question)) {
+      question.value = value;
+
+      if (question.hasErrors(true)) {
+        const err = question.errors[0]?.text || "Invalid answer";
+        errorMessage.value = err;
+        scrollToBottom();
+        return false;
+      }
+
+      addAnswer(question, value);
+    }
+
+    leaveQuestion();
+    return true;
+  }
+
+  /** Leaves a question that is not required without an answer; false for a required one. */
+  function skipQuestion(question: Question): boolean {
+    if (question.isRequired) return false;
+    errorMessage.value = null;
+    question.clearValue();
+    addSkipped(question);
+    leaveQuestion();
     return true;
   }
 
@@ -206,8 +315,10 @@ export function useSurveyChat(
     messages.value = messages.value.slice(0, cutIndex);
 
     // Clear saved value from survey model so dependencies update
-    question.value = undefined;
-    surveyModel.value.clearValue(question.name);
+    question.clearValue();
+    errorMessage.value = null;
+    activeQuestion.value = null;
+    saveProgress();
 
     // Re-present this question
     pushBotQuestion(question);
@@ -220,13 +331,7 @@ export function useSurveyChat(
 
     surveyModel.value.completeLastPage();
 
-    if (options.persistKey && typeof window !== "undefined") {
-      try {
-        localStorage.removeItem(options.persistKey);
-      } catch {
-        // Ignore
-      }
-    }
+    clearProgress();
 
     const completedText = surveyModel.value.completedHtml;
     // `showCompletedPage: false` drops the closing message here as it does on SurveyJS's completed page
@@ -236,6 +341,8 @@ export function useSurveyChat(
   }
 
   function start(): void {
+    turn++;
+    isTyping.value = false;
     messages.value = [];
     isCompleted.value = false;
     activeQuestion.value = null;
@@ -249,8 +356,14 @@ export function useSurveyChat(
     const greeting = chatConfig?.greeting || options.persona?.greeting;
     // `chatConfig.startButton` (`true` or a label) holds the first question until the user taps it
     const startButton = greeting ? chatConfig?.startButton : undefined;
-    if (greeting) {
-      pushBotMessage(greeting).then(() => {
+    if (resumed.length) {
+      if (greeting) addBotMessage(greeting);
+      replay(resumed);
+      resumed = [];
+      advanceToNextQuestion();
+    } else if (greeting) {
+      pushBotMessage(greeting).then((said) => {
+        if (!said) return;
         if (startButton) {
           startButtonLabel.value = typeof startButton === "string" ? startButton : "";
           scrollToBottom();
@@ -263,6 +376,18 @@ export function useSurveyChat(
     }
   }
 
+  /** Puts a saved session's questions and answers back, up to the first one it had not reached. */
+  function replay(names: string[]): void {
+    for (const question of surveyModel.value.getAllQuestions(true)) {
+      if (!names.includes(question.name)) return;
+      if (!isDisplayOnly(question) && question.isEmpty() && question.isRequired) return;
+      addBotQuestion(question);
+      if (isDisplayOnly(question)) continue;
+      if (question.isEmpty()) addSkipped(question);
+      else addAnswer(question, question.value);
+    }
+  }
+
   function begin(): void {
     if (startButtonLabel.value === null) return;
     startButtonLabel.value = null;
@@ -271,6 +396,7 @@ export function useSurveyChat(
 
   function restart(): void {
     surveyModel.value.clear();
+    clearProgress();
     start();
   }
 
@@ -283,10 +409,12 @@ export function useSurveyChat(
     errorMessage,
     scrollContainerRef,
     startButtonLabel,
+    progress,
     begin,
     start,
     restart,
     submitAnswer,
+    skipQuestion,
     editAnswer,
     scrollToBottom,
   };

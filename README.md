@@ -11,7 +11,7 @@
 ## ✨ Features
 
 - 🎨 **Visual drag-and-drop form designer** powered by SurveyJS Creator
-- 💬 **Conversational Chat Survey** — interactive chat mode with `ChatSurvey`, `SurveyChat`, inline, modal, and widget container shells
+- 💬 **Conversational Chat Survey** — interactive chat mode with `SurveyChat` (also exported as `ChatSurvey`), inline, modal, and widget container shells
 - 🤖 **AI-driven form generation** — describe your form in natural language; your app calls the model and returns the JSON schema
 - 📅 **Persian / Gregorian DateTime Picker** — native Jalali date and time picker integrated into questions and designer toolbox
 - 🧾 **Highlighted JSON editor** — the designer's JSON Editor tab colours the JSON and formats it (toolbar button or Shift+Alt+F)
@@ -310,7 +310,7 @@ Build completely custom conversational survey UI with `useSurveyChat`:
 ```ts
 import { useSurveyChat } from "vue3-survey-builder";
 
-const { messages, activeQuestion, isTyping, submitAnswer, editAnswer } = useSurveyChat(surveyJson, {
+const { messages, activeQuestion, isTyping, progress, submitAnswer, skipQuestion, editAnswer } = useSurveyChat(surveyJson, {
   persona: { name: "Concierge", typingSpeedMs: 300 },
   autoAdvanceOnSelect: true,
   allowEditPastAnswers: true,
@@ -321,7 +321,22 @@ A bot message's `text` is HTML from the survey (titles, descriptions, greeting) 
 answers piped into it. `SurveyChat` sanitizes it; in your own UI, run it through a sanitizer
 such as DOMPurify before `v-html`.
 
-All standard question types (`radiogroup`, `checkbox`, `rating`, `dropdown`, `text`, `comment`, `file`, `signaturepad`, `matrix`, `ranking`, `imagepicker`) and builder widgets (`chartquestion`, gauges, thermometers) are supported. Custom question types can be registered into `chatQuestionRegistry`.
+#### Question types and options
+
+- Choices (with an "Other" text), yes/no, rating, ranking, image picker, matrix, file and signature questions have an input made for the chat. Date and time questions show the Jalali calendar.
+- Tables, dynamic panels and multiple text (`matrixdropdown`, `matrixdynamic`, `paneldynamic`, `multipletext`) and the async dropdown are drawn by SurveyJS inside the chat, with a Confirm button.
+- `html`, `image` and `expression` questions and charts are read in the chat; Continue moves on, and they add nothing to the answers.
+- Register an input for a type of your own in `chatQuestionRegistry`; without one it gets a text box.
+
+`SurveyChat` and its three containers take these props besides those above:
+
+| Prop | Default | |
+| --- | --- | --- |
+| `model` | | A survey model you built. It wins over `json` and keeps its own language and theme; a survey given as `json` follows the app's. |
+| `allowSkip` | `true` | A Skip button on questions that are not required. The chat emits `skip` with the question's name. |
+| `allowEditPastAnswers` | `true` | A pencil on past answers, which goes back to that question. |
+| `showProgress` | `false` | A bar with how many questions are done. |
+| `persistKey` | | Keeps the answers in `localStorage` under this key (and `<key>:passed`), so a reload carries on. Cleared on completion and restart. |
 
 #### 5. Survey Presentation Mode
 

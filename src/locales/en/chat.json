@@ -18,5 +18,15 @@
   "yes": "Yes",
   "no": "No",
   "invalidInput": "Please provide a valid answer.",
-  "close": "Close"
+  "close": "Close",
+  "continue": "Continue",
+  "skip": "Skip",
+  "skipped": "Skipped",
+  "restart": "Restart",
+  "progress": "{current} of {total}",
+  "mobileView": "Mobile",
+  "fullView": "Full",
+  "otherPlaceholder": "Please specify...",
+  "noOptionsFound": "No matching options",
+  "chatPreviewSubtitle": "Preview the survey in conversational chat mode"
 }

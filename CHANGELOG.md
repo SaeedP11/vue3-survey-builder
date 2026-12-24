@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.24.0] - 2026-12-24
+
+### Added
+- `SurveyChat` and its inline, modal and widget containers: a Skip button on questions that are not required (`allowSkip`, on by default; `skip` event), a progress bar (`showProgress`, off by default), a text field for "Other", the Jalali calendar for date and time questions, and SurveyJS's own inputs for `matrixdropdown`, `matrixdynamic`, `paneldynamic`, `multipletext` and `asyncdropdown`. `useSurveyChat` returns `skipQuestion` and `progress`.
+- `persistKey` brings back the conversation after a reload and carries on from there; it only restored the answers.
+
+### Changed
+- The designer's chat preview is `SurveyChat`, the chat respondents get, instead of a separate implementation.
+- A survey given to the chat as `json` follows the app's language and light or dark mode.
+
+### Fixed
+- **Chat answers that were stored wrong:** a `matrix` answer lost its rows (all were stored under `"undefined"`), a yes/no question ignored `valueTrue` and `valueFalse`, a rating with text values stored `NaN`, and a question with `valueName` stored its answer a second time under its own name.
+- A number question in the chat stopped it with an error on typing.
+- `html`, `image` and `expression` questions show their content in the chat; they asked for a typed answer under their internal name.
+- Editing an answer or restarting while the bot is typing no longer asks a question twice.
+- Matrix, ranking and "Other" answers are shown by their titles, not the stored values.
+- The chat works with a model kept in a plain `ref`, and where the browser blocks `localStorage`.
+- The chat's image picker takes several images with `multiSelect`, and its options can be reached with the keyboard.
+
 ## [3.23.1] - 2026-12-24
 
 ### Security

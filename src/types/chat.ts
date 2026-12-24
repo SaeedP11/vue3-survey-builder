@@ -1,4 +1,4 @@
-import type { Question } from "survey-core";
+import type { Question, SurveyModel } from "survey-core";
 import type { Component } from "vue";
 import type { Tone } from "../utils/tones";
 
@@ -24,6 +24,8 @@ export interface ChatMessage {
   value?: unknown;
   renderedDisplayValue?: string;
   canEdit?: boolean;
+  /** The user skipped the question: there is no answer to show. */
+  skipped?: boolean;
 }
 
 export interface ChatBotPersona {
@@ -52,3 +54,24 @@ export interface ChatQuestionRegistration {
   placement: ChatPlacement;
   formatHistoryDisplay?: (value: unknown, question: Question) => string;
 }
+
+/** The props of `SurveyChat`. */
+export interface SurveyChatProps {
+  /** The survey's JSON; the chat builds the model and keeps it in the app's language and theme. */
+  json?: object;
+  /** A model the host built. It wins over `json`, and its language and theme stay the host's. */
+  model?: SurveyModel;
+  persona?: ChatBotPersona;
+  autoAdvanceOnSelect?: boolean;
+  allowEditPastAnswers?: boolean;
+  /** Whether a question that is not required has a Skip button (the default). */
+  allowSkip?: boolean;
+  /** Shows how many of the survey's questions are done, as a count and a bar. */
+  showProgress?: boolean;
+  /** Keeps the answers in `localStorage` under this key, so a reload carries on where the user was. */
+  persistKey?: string;
+  direction?: "ltr" | "rtl";
+}
+
+/** The props of `ChatSurvey`, another name for `SurveyChat`. */
+export type ChatSurveyProps = SurveyChatProps;

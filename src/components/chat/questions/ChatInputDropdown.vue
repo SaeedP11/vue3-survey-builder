@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
-import type { QuestionDropdownModel } from "survey-core";
+import type { ItemValue, QuestionDropdownModel } from "survey-core";
 import useLocalI18n from "../../../composables/useLocalI18n";
+import useOtherChoice from "../../../composables/useOtherChoice";
 import { chat } from "../../../locales/index";
+import ChatOtherInput from "./ChatOtherInput.vue";
 
 const props = defineProps<{
   question: QuestionDropdownModel;
@@ -28,9 +30,17 @@ const filteredChoices = computed(() => {
   );
 });
 
-function selectChoice(val: unknown) {
-  selectedValue.value = val;
-  emit("submit", val);
+const { otherText, isOther, setOther } = useOtherChoice(props.question);
+const typingOther = ref(false);
+
+function selectChoice(item: ItemValue) {
+  selectedValue.value = item.value;
+  typingOther.value = isOther(item);
+  if (!typingOther.value) emit("submit", item.value);
+}
+
+function confirmOther() {
+  if (otherText.value.trim()) emit("submit", setOther(props.question.otherItem.value));
 }
 </script>
 
@@ -52,13 +62,25 @@ function selectChoice(val: unknown) {
         type="button"
         class="w-full min-h-12 px-4 py-3 text-sm text-center hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors cursor-pointer flex items-center justify-center"
         :class="selectedValue === item.value ? 'bg-blue-50 dark:bg-slate-700 font-semibold text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-300'"
-        @click="selectChoice(item.value)"
+        @click="selectChoice(item)"
       >
         <span dir="auto" class="text-center">{{ item.text }}</span>
       </button>
       <div v-if="filteredChoices.length === 0" class="p-3 text-xs text-center text-slate-400">
-        {{ t("selectAnOption") }}
+        {{ t("noOptionsFound") }}
       </div>
     </div>
+
+    <template v-if="typingOther">
+      <ChatOtherInput v-model="otherText" @confirm="confirmOther" />
+      <button
+        type="button"
+        :disabled="!otherText.trim()"
+        class="flex w-full min-h-12 items-center justify-center gap-2 rounded-2xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-md shadow-blue-600/25 transition-all hover:bg-blue-700 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+        @click="confirmOther"
+      >
+        {{ t("confirm") }}
+      </button>
+    </template>
   </div>
 </template>

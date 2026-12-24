@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import PersianDateTimePicker from "./PersianDateTimePicker.vue";
 import { getOriginalTextInputComponent } from "../utils/registerPersianDatePicker";
+import { isDateTimeQuestion } from "../utils/dateTimeQuestion";
 
 defineOptions({
   inheritAttrs: false,
@@ -12,15 +13,7 @@ const props = defineProps<{
   getRef?: (el: any) => void;
 }>();
 
-const isDateTime = computed(() => {
-  const type = props.question?.inputType;
-  return (
-    type === "date" ||
-    type === "datetime-local" ||
-    type === "datetime" ||
-    type === "time"
-  );
-});
+const isDateTime = computed(() => isDateTimeQuestion(props.question));
 
 const originalComponent = getOriginalTextInputComponent();
 </script>
