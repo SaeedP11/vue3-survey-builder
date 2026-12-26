@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Result page buttons can open another form (`form`, with `provideResultForms`) and return
+  from it (`back`, with the `canGoBack` prop of `RenderResult`).
+
 ## [3.24.0] - 2026-12-24
 
 ### Added

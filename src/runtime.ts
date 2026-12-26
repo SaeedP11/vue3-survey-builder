@@ -53,6 +53,8 @@ export { provideIconPicker } from "./provider/iconPickerKey.ts";
 export type { IconPickerConfig } from "./provider/iconPickerKey.ts";
 export { provideResultDialogs } from "./provider/resultDialogsKey.ts";
 export type { ResultDialog } from "./provider/resultDialogsKey.ts";
+export { provideResultForms } from "./provider/resultFormsKey.ts";
+export type { ResultForm } from "./provider/resultFormsKey.ts";
 export { provideSurveyResultTemplate } from "./provider/surveyResultTemplateKey.ts";
 
 export type {

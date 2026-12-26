@@ -76,6 +76,10 @@ export type ResultActionType =
   | "print"
   /** Asks the host to open one of the dialogs it registered (`provideResultDialogs`): emits `dialog` with `ResultAction.dialog`. */
   | "dialog"
+  /** Asks the host to open another of its forms (`provideResultForms`): emits `form` with `ResultAction.form`. */
+  | "form"
+  /** Asks the host to return to the form that opened this one: emits `back`. */
+  | "back"
   /** Left to the host: emits `action` with the button, told apart by its `id`. */
   | "custom";
 
@@ -106,6 +110,8 @@ export interface ResultAction {
   url?: string;
   /** A `dialog` button's target: the id of a dialog the host registered with `provideResultDialogs`. */
   dialog?: string;
+  /** A `form` button's target: the id of one of the host's forms (see `provideResultForms`). */
+  form?: string;
   /** Opens a `link` button's address in a new tab. */
   newTab?: boolean;
   /**

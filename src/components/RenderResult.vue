@@ -6,7 +6,7 @@ import type { ResultAction, ResultBlock, SurveyResultProps } from "../types";
 import { fillPlaceholders, fillText } from "../utils/resultContent.ts";
 import { fillHtmlPlaceholders, isTemplateVariable } from "../utils/resultHtml.ts";
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   templateProps?: SurveyResultProps;
   result: Record<string, unknown>;
   survey?: any;
@@ -15,13 +15,19 @@ const props = defineProps<{
   variables?: Record<string, unknown>;
   /** External props / context to evaluate conditions and expressions against. */
   externalProps?: Record<string, unknown>;
-}>();
+  /** Whether there is a previous form to return to; `false` hides `back` buttons. */
+  canGoBack?: boolean;
+}>(), { canGoBack: true });
 
 const emit = defineEmits<{
   /** Every button click, with the button (its link already filled in). */
   action: [action: ResultAction];
   /** A `dialog` button: the id of the dialog the host registered with `provideResultDialogs`. */
   dialog: [id: string, action: ResultAction];
+  /** A `form` button: the id of the form to open. */
+  form: [id: string, action: ResultAction];
+  /** A `back` button: return to the form that opened this one. */
+  back: [action: ResultAction];
   restart: [];
   close: [];
   primary: [];
@@ -93,6 +99,7 @@ const resolvedProps = computed<
   return {
     ...templateProps,
     embedded: props.embedded,
+    canGoBack: props.canGoBack,
     survey: props.survey,
     variables: {
       ...templateProps.variables,
@@ -150,6 +157,8 @@ const resolvedProps = computed<
     class="w-full"
     @action="(action: ResultAction) => emit('action', action)"
     @dialog="(id: string, action: ResultAction) => emit('dialog', id, action)"
+    @form="(id: string, action: ResultAction) => emit('form', id, action)"
+    @back="(action: ResultAction) => emit('back', action)"
     @restart="emit('restart')"
     @close="emit('close')"
     @primary="emit('primary')"

@@ -186,7 +186,9 @@
       "close": "Close the result",
       "print": "Print or save as PDF",
       "dialog": "Open a dialog",
-      "custom": "Let the app handle it"
+      "custom": "Let the app handle it",
+      "form": "Open another form",
+      "back": "Back to the previous form"
     },
     "url": "Link",
     "urlHelp": "Put a question's or calculated value's name in braces to add its answer: https://example.com/book?score={'{'}riskScore{'}'}",
@@ -248,7 +250,12 @@
     "showForHelp": "Respondents whose score is outside this don't see the button. The preview shows every button.",
     "scoreMin": "From score",
     "scoreMax": "To score",
-    "rangeInvalid": "\"From\" is greater than \"To\": no score shows this button."
+    "rangeInvalid": "\"From\" is greater than \"To\": no score shows this button.",
+    "form": "Form",
+    "formPlaceholder": "Choose a form",
+    "formHelp": "The app opens this form when the button is clicked.",
+    "formIdHelp": "Enter the id of the form to open.",
+    "backHelp": "Returns to the form that opened this one. Hidden when the respondent did not come from another form."
   },
   "layout": {
     "help": "Drag the blocks to arrange the result page, here or on the preview. A hidden block stays in the layout without showing.",

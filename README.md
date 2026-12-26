@@ -925,6 +925,23 @@ const surveyAnswers = { score: 85, age: 34 };
 </template>
 ```
 
+#### Result buttons that open another form (`provideResultForms`)
+
+A `form` button opens another of the host's forms and a `back` button returns from it. The
+library only reports the click; the host navigates.
+
+```ts
+import { provideResultForms } from "vue3-survey-builder";
+provideResultForms(forms); // [{ id, label }], or a ref of it, for the editor's picker
+```
+
+```vue
+<RenderResult :template-props="template" :result="answers" :can-go-back="hasPrevious"
+  @form="(id) => openForm(id)" @back="goBack" />
+```
+
+`can-go-back="false"` hides `back` buttons; a `form` button without a form is hidden too.
+
 #### Result buttons that open a dialog (`provideResultDialogs`)
 
 A result button of type **Open a dialog** asks the host app to open one of its own dialogs

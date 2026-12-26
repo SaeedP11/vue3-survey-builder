@@ -13,6 +13,7 @@ import { newId, safeLinkUrl } from "../utils/resultContent.ts";
 import ListItemControls from "./ListItemControls.vue";
 import IconPickerField from "./IconPickerField.vue";
 import { useResultDialogs } from "../provider/resultDialogsKey.ts";
+import { useResultForms } from "../provider/resultFormsKey.ts";
 
 const MAX_ACTIONS = 6;
 
@@ -28,8 +29,9 @@ const props = defineProps<{
 const { t } = useLocalI18n(surveyResultEditor);
 const uid = useId();
 
-const types: ResultActionType[] = ["link", "restart", "close", "print", "dialog", "custom"];
+const types: ResultActionType[] = ["link", "form", "back", "restart", "close", "print", "dialog", "custom"];
 const dialogs = useResultDialogs();
+const forms = useResultForms();
 const variants: ResultActionVariant[] = ["primary", "secondary", "text"];
 // A new type's natural icon, while the button still has none or the old type's
 const TYPE_ICON: Record<ResultActionType, ResultActionIcon> = {
@@ -38,6 +40,8 @@ const TYPE_ICON: Record<ResultActionType, ResultActionIcon> = {
   close: "none",
   print: "print",
   dialog: "none",
+  form: "arrow",
+  back: "none",
   custom: "none",
 };
 
@@ -694,6 +698,51 @@ const idDuplicate = (action: ResultAction) =>
           {{ dialogs.length ? t("actions.dialogHelp") : t("actions.dialogNone") }}
         </p>
       </div>
+
+      <div v-if="action.type === 'form'" class="flex flex-col gap-1">
+        <label
+          :for="`${uid}-form-${index}`"
+          class="text-[11.5px] font-semibold text-fb-fg-secondary"
+          >{{ t("actions.form") }}</label
+        >
+        <select
+          v-if="forms().length"
+          :id="`${uid}-form-${index}`"
+          :value="action.form ?? ''"
+          :aria-describedby="`${uid}-form-help-${index}`"
+          :class="inputClass"
+          @change="update(index, { form: ($event.target as HTMLSelectElement).value || undefined })"
+        >
+          <option value="" disabled>{{ t("actions.formPlaceholder") }}</option>
+          <option v-for="item in forms()" :key="item.id" :value="item.id">{{ item.label }}</option>
+          <option
+            v-if="action.form && !forms().some((item) => item.id === action.form)"
+            :value="action.form"
+          >
+            {{ action.form }}
+          </option>
+        </select>
+        <input
+          v-else
+          :id="`${uid}-form-${index}`"
+          :value="action.form ?? ''"
+          type="text"
+          dir="ltr"
+          :aria-describedby="`${uid}-form-help-${index}`"
+          :class="[inputClass, 'font-mono']"
+          @input="update(index, { form: ($event.target as HTMLInputElement).value.trim() || undefined })"
+        />
+        <p
+          :id="`${uid}-form-help-${index}`"
+          class="text-[11px] leading-snug text-fb-fg-muted"
+        >
+          {{ forms().length ? t("actions.formHelp") : t("actions.formIdHelp") }}
+        </p>
+      </div>
+
+      <p v-if="action.type === 'back'" class="text-[11px] leading-snug text-fb-fg-muted">
+        {{ t("actions.backHelp") }}
+      </p>
 
       <div v-if="action.type === 'custom'" class="flex flex-col gap-1">
         <label

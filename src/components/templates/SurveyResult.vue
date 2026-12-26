@@ -71,9 +71,11 @@ const props = withDefaults(
       selectedBlock?: string | null;
       /** Render embedded in a dialog/container rather than full-page. */
       embedded?: boolean;
+      /** Whether there is a previous form to return to; `false` hides `back` buttons. */
+      canGoBack?: boolean;
     }
   >(),
-  { scoreDisplay: "default" },
+  { scoreDisplay: "default", canGoBack: true },
 );
 
 const emit = defineEmits<{
@@ -81,6 +83,10 @@ const emit = defineEmits<{
   action: [action: ResultAction];
   /** A `dialog` button: the id of the dialog the host registered. */
   dialog: [id: string, action: ResultAction];
+  /** A `form` button: the id of the form to open. */
+  form: [id: string, action: ResultAction];
+  /** A `back` button: return to the form that opened this one. */
+  back: [action: ResultAction];
   restart: [];
   close: [];
   /** @deprecated Listen to `action`; a button with the id `primary` also emits this. */
@@ -105,6 +111,9 @@ const actions = computed(() =>
     (a) =>
       a.label &&
       a.label.trim().length > 0 &&
+      (props.preview ||
+        ((a.type !== "form" || a.form) &&
+          (a.type !== "back" || props.canGoBack))) &&
       (props.preview ||
         actionShownFor(a, numericScore.value, scoreTier.value, {
           values: props.variables,
@@ -141,6 +150,10 @@ function onAction(action: ResultAction, event: MouseEvent) {
   emit("action", action);
   if (action.type === "dialog") {
     if (!props.preview && action.dialog) emit("dialog", action.dialog, action);
+  } else if (action.type === "form") {
+    if (!props.preview && action.form) emit("form", action.form, action);
+  } else if (action.type === "back") {
+    if (!props.preview) emit("back", action);
   } else if (action.type === "close") emit("close");
   else if (action.type === "restart") emit("restart");
   else if (action.type === "print" && !props.preview) window.print();
