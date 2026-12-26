@@ -67,6 +67,8 @@ const props = withDefaults(
        * shows, and the blocks can be selected, dragged and hidden.
        */
       preview?: boolean;
+      /** In the preview: show only what a respondent with `score` gets. */
+      simulate?: boolean;
       /** The block selected in the editor. */
       selectedBlock?: string | null;
       /** Render embedded in a dialog/container rather than full-page. */
@@ -101,6 +103,15 @@ const emit = defineEmits<{
 
 const { t, tm, rt, locale } = useLocalI18n(surveyResult);
 
+/** The editor shows everything, unless a score is being tried. */
+const showAll = computed(() => props.preview && !props.simulate);
+/**
+ * A score tried in the editor comes without answers, so conditions on them are left out
+ * rather than hiding what they guard.
+ */
+const forViewer = <T extends { visibleIf?: string; condition?: string }>(item: T): T =>
+  props.simulate ? { ...item, visibleIf: undefined, condition: undefined } : item;
+
 // The editor shows every button; a respondent sees those their score allows
 const actions = computed(() =>
   resolveActions(props, {
@@ -111,11 +122,11 @@ const actions = computed(() =>
     (a) =>
       a.label &&
       a.label.trim().length > 0 &&
-      (props.preview ||
+      (showAll.value ||
         ((a.type !== "form" || a.form) &&
           (a.type !== "back" || props.canGoBack))) &&
-      (props.preview ||
-        actionShownFor(a, numericScore.value, scoreTier.value, {
+      (showAll.value ||
+        actionShownFor(forViewer(a), numericScore.value, scoreTier.value, {
           values: props.variables,
           variables: props.variables,
           survey: props.survey,
@@ -290,9 +301,9 @@ const tierColors = computed(() =>
 // The editor shows every image; a respondent sees those for their score's tier
 const visibleImages = computed<ResultImage[]>(() => {
   const images = Array.isArray(props.images) ? props.images : [];
-  if (props.preview) return images;
+  if (showAll.value) return images;
   return imagesForScore(
-    images,
+    images.map(forViewer),
     numericScore.value,
     props.min ?? 0,
     props.max ?? 100,
@@ -445,8 +456,8 @@ function hasContent(block: ResultBlock): boolean {
 const rendered = computed(() =>
   layout.value.flatMap((block, index) => {
     if (
-      !props.preview &&
-      !blockShownFor(block, scoreTier.value, {
+      !showAll.value &&
+      !blockShownFor(forViewer(block), scoreTier.value, {
         values: props.variables,
         variables: props.variables,
         survey: props.survey,
@@ -729,6 +740,7 @@ const themeVars = computed<Record<string, string>>(() => {
                 <LinearHealthGauge
                   v-if="scoreDisplay === 'linear'"
                   :model-value="chartValue"
+                  :unit="scoreUnit"
                   :min="min"
                   :max="max"
                   :status-labels="statusLabels"
@@ -738,6 +750,7 @@ const themeVars = computed<Record<string, string>>(() => {
                 <RadialGauge
                   v-else-if="scoreDisplay === 'radial'"
                   :value="chartValue"
+                  :unit="scoreUnit"
                   :min="min"
                   :max="max"
                   :status-labels="statusLabels"
@@ -747,6 +760,7 @@ const themeVars = computed<Record<string, string>>(() => {
                 <TemperatureGauge
                   v-else-if="scoreDisplay === 'temperature'"
                   :model-value="chartValue"
+                  :units="scoreUnit"
                   :min="min"
                   :max="max"
                   :status-labels="statusLabels"
@@ -756,6 +770,7 @@ const themeVars = computed<Record<string, string>>(() => {
                 <DonutGauge
                   v-else-if="scoreDisplay === 'donut'"
                   :value="chartValue"
+                  :unit="scoreUnit"
                   :min="min"
                   :max="max"
                   :status-labels="statusLabels"
@@ -765,6 +780,7 @@ const themeVars = computed<Record<string, string>>(() => {
                 <BulletChart
                   v-else-if="scoreDisplay === 'bullet'"
                   :value="chartValue"
+                  :unit="scoreUnit"
                   :min="min"
                   :max="max"
                   :status-labels="statusLabels"
@@ -774,6 +790,7 @@ const themeVars = computed<Record<string, string>>(() => {
                 <VerticalThermometer
                   v-else-if="scoreDisplay === 'thermometer'"
                   :value="chartValue"
+                  :unit="scoreUnit"
                   :min="min"
                   :max="max"
                   :status-labels="statusLabels"

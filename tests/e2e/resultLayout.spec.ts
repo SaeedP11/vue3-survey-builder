@@ -38,8 +38,9 @@ test.describe("result page layout", () => {
 
   test("a block dragged on the preview moves there and in the panel, and is saved", async ({ playground, page }) => {
     const { canvas, canvasOrder, panelOrder, save } = await openEditor(playground, page);
-    // The hero onto the lower half of the score: after it. Both are in view, as
-    // Playwright scrolling mid-drag would pick up whatever then sits under the pointer
+    // The hero onto the lower half of the score: after it. Both are in view (the window is made
+    // tall enough), as Playwright scrolling mid-drag would pick up whatever then sits under the pointer
+    await page.setViewportSize({ width: 1440, height: 1000 });
     const box = (await canvas("score").boundingBox())!;
     await canvas("hero").dragTo(canvas("score"), { targetPosition: { x: 40, y: box.height - 10 } });
     const moved = ["score", "hero", "html-summary", "html-high", "note", "divider-1", "actions"];

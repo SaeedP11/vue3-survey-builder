@@ -63,7 +63,7 @@ const props = defineProps({
   target: { type: Number, default: 85 },
   min: { type: Number, default: 0 },
   max: { type: Number, default: 100 },
-  unit: { type: String, default: "%" },
+  unit: { type: String, default: "" },
   title: { type: String, default: "Performance" },
   statusLabels: { type: Array, default: () => ["Mild", "Moderate", "Severe", "Critical"] },
   // One colour per tier, from the template; without it the widget's own

@@ -9,8 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The result editor's preview can be tried with a score or status level (`SurveyResult`'s
+  `simulate` prop).
+- `scoreUnit` on the result template: what the score is measured in.
 - Result page buttons can open another form (`form`, with `provideResultForms`) and return
   from it (`back`, with the `canGoBack` prop of `RenderResult`).
+
+### Fixed
+
+- The radial gauge no longer labels every score "BPM", nor the bullet chart "%". A form that
+  relied on either sets `scoreUnit`.
+- The result editor's inactive tabs and help text are dark enough to read.
+- On a narrow screen the result editor no longer runs off the side.
+- The result editor can be opened on a phone, from SurveyJS's bottom bar.
 
 ## [3.24.0] - 2026-12-24
 

@@ -24,7 +24,7 @@ const themeVars = computed<Record<string, string>>(() => {
     "--color-fb-shell": vars["--sjs2-color-bg-basic-primary"] ?? "",
     "--color-fb-surface-muted": vars["--sjs2-color-bg-basic-tertiary"] ?? "",
     "--color-fb-fg": vars["--sjs2-color-fg-basic-primary"] ?? "",
-    "--color-fb-fg-muted": vars["--sjs2-color-fg-basic-tertiary"] ?? "",
+    "--color-fb-fg-muted": `color-mix(in srgb, ${vars["--sjs2-color-fg-basic-primary"]} 65%, transparent)`,
     "--color-fb-border": vars["--sjs2-color-border-basic-secondary"] ?? "",
     "--color-fb-accent": vars["--sjs2-color-bg-brand-primary"] ?? "",
   };

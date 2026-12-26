@@ -6,7 +6,12 @@ import { useSurveyCreator } from "../provider/surveyCreator";
 import type { ResultBlock, SurveyResultProps } from "../types/index.ts";
 import useLocalI18n from "../composables/useLocalI18n.ts";
 import SurveyResultEditor from "./SurveyResultEditor.vue";
-import { editableProps, getDefaultProps } from "../schemas/templates";
+import ResultScorePreview from "./ResultScorePreview.vue";
+import {
+  editableProps,
+  getDefaultProps,
+  surveyResultTemplate,
+} from "../schemas/templates";
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from "vue";
 
 const emit = defineEmits<{
@@ -36,7 +41,8 @@ const themeVars = computed<Record<string, string>>(() => {
     "--color-fb-surface-muted": pick("--sjs2-color-bg-basic-tertiary"),
     "--color-fb-fg": pick("--sjs2-color-fg-basic-primary"),
     "--color-fb-fg-secondary": pick("--sjs2-color-fg-basic-secondary"),
-    "--color-fb-fg-muted": pick("--sjs2-color-fg-basic-tertiary"),
+    // SurveyJS's tertiary text is 40% opaque, too faint to read
+    "--color-fb-fg-muted": `color-mix(in srgb, ${pick("--sjs2-color-fg-basic-primary")} 65%, transparent)`,
     "--color-fb-border": pick("--sjs2-color-border-basic-secondary"),
     "--color-fb-border-strong": pick("--sjs2-color-border-basic-primary"),
     "--color-fb-accent": pick("--sjs2-color-bg-brand-primary"),
@@ -48,6 +54,12 @@ const themeVars = computed<Record<string, string>>(() => {
 const editedProps = ref<SurveyResultProps>(getDefaultProps(locale.value));
 // The block picked on the preview or in the Layout panel, shown in both
 const selectedBlock = ref<string | null>(null);
+// The score the preview is tried with; unset shows everything, for editing
+const previewScore = ref<number>();
+// A host's own template component may not take one
+const canTryScores = computed(
+  () => activeTemplate.component === surveyResultTemplate.component,
+);
 // The template as it was loaded, to tell whether there is anything to lose
 const loaded = ref("");
 const mobileView = ref<"split" | "preview" | "editor">("split");
@@ -63,6 +75,7 @@ function loadStored() {
   const stored = creator.JSON?.resultTemplate as SurveyResultProps | undefined;
   editedProps.value = editableProps(stored, locale.value);
   selectedBlock.value = null;
+  previewScore.value = undefined;
   loaded.value = JSON.stringify(editedProps.value);
 }
 
@@ -185,6 +198,7 @@ useCreatorToolbarAction(
     },
   },
   () => t("title"),
+  { onPhone: true },
 );
 </script>
 
@@ -302,7 +316,7 @@ useCreatorToolbarAction(
         </header>
 
         <div
-          class="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-1"
+          class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-1"
           :class="
             mobileView === 'split'
               ? 'grid-rows-[minmax(0,2fr)_minmax(0,3fr)]'
@@ -310,16 +324,28 @@ useCreatorToolbarAction(
           "
         >
           <div
-            class="min-h-0 overflow-auto overscroll-contain border-b border-fb-border bg-fb-surface-muted lg:border-b-0 lg:border-e"
-            :class="{ 'hidden lg:block': mobileView === 'editor' }"
+            class="flex min-h-0 flex-col border-b border-fb-border bg-fb-surface-muted lg:border-b-0 lg:border-e"
+            :class="{ 'hidden lg:flex': mobileView === 'editor' }"
           >
-            <component
-              :is="activeTemplate.component"
-              v-bind="editedProps"
-              v-model:selected-block="selectedBlock"
-              preview
-              @update:layout="setLayout"
+            <ResultScorePreview
+              v-if="canTryScores"
+              v-model="previewScore"
+              :template="editedProps"
             />
+            <div class="min-h-0 flex-1 overflow-auto overscroll-contain">
+              <component
+                :is="activeTemplate.component"
+                v-bind="{
+                  ...editedProps,
+                  ...(previewScore === undefined
+                    ? {}
+                    : { score: previewScore, simulate: true }),
+                }"
+                v-model:selected-block="selectedBlock"
+                preview
+                @update:layout="setLayout"
+              />
+            </div>
           </div>
 
           <div

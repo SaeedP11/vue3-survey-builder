@@ -727,6 +727,17 @@ watch(selectedBlock, (id) => {
             />
           </div>
         </div>
+          <div class="flex flex-col gap-1.5">
+            <label :for="`${uid}-unit`" :class="labelClass">{{ t("fields.scoreUnit.label") }}</label>
+            <input
+              :id="`${uid}-unit`"
+              v-model="props.scoreUnit"
+              type="text"
+              maxlength="12"
+              :placeholder="t('fields.scoreUnit.placeholder')"
+              :class="inputClass"
+            />
+          </div>
 
         <div v-if="props.scoreDisplay === 'table'" class="space-y-3">
           <span :class="labelClass" class="block">{{ t("fields.tableRows.label") }}</span>

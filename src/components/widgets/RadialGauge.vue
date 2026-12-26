@@ -115,8 +115,8 @@ const props = defineProps({
   value: { type: Number, default: 60 },
   min: { type: Number, default: 40 },
   max: { type: Number, default: 140 },
-  title: { type: String, default: "HEART RATE (BPM)" },
-  unit: { type: String, default: "BPM" },
+  title: { type: String, default: "" },
+  unit: { type: String, default: "" },
   statusLabels: { type: Array, default: () => ["Mild", "Moderate", "Severe", "Critical"] },
   // One colour per tier, from the template; without it the widget's own
   tierColors: { type: Array, default: null },

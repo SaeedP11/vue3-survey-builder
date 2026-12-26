@@ -9,6 +9,7 @@ type DefaultProps = Required<
   Omit<
     SurveyResultProps,
     | "scoreVariable"
+    | "scoreUnit"
     | "appearance"
     | "primaryLabel"
     | "secondaryLabel"

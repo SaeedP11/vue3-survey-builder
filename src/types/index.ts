@@ -343,6 +343,9 @@ export interface SurveyResultProps {
   /** @deprecated Use `actions`; read only while `actions` is unset. */
   closeLabel?: string;
 
+  /** What the score is measured in, shown beside it; unset shows none. */
+  scoreUnit?: string;
+
   /** Status labels shared across all widgets. Drives the per-tier status text. */
   statusLabels?: string[];
   /**

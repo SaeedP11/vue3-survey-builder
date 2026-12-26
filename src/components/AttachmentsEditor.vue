@@ -232,7 +232,7 @@ const themeVars = computed<Record<string, string>>(() => {
     "--color-fb-surface-muted": pick("--sjs2-color-bg-basic-tertiary"),
     "--color-fb-fg": pick("--sjs2-color-fg-basic-primary"),
     "--color-fb-fg-secondary": pick("--sjs2-color-fg-basic-secondary"),
-    "--color-fb-fg-muted": pick("--sjs2-color-fg-basic-tertiary"),
+    "--color-fb-fg-muted": `color-mix(in srgb, ${pick("--sjs2-color-fg-basic-primary")} 65%, transparent)`,
     "--color-fb-border": pick("--sjs2-color-border-basic-secondary"),
     "--color-fb-accent": pick("--sjs2-color-bg-brand-primary"),
     "--color-fb-accent-on": pick("--sjs2-color-fg-brand-on-primary"),
