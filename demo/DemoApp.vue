@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { FormBuilder, provideAiAssistantConfig } from "../src/index.ts";
+import { FormBuilder, provideAiAssistantConfig, provideResultForms } from "../src/index.ts";
+import { LINKED_FORMS } from "./playground/linkedForms.ts";
 import registerPlaygroundTypes from "./playground/registerPlaygroundTypes.ts";
 import { aiMockConfig, aiShouldFail } from "./playground/aiMock.ts";
 import { events, logEvent } from "./playground/eventLog.ts";
@@ -15,6 +16,7 @@ import EventLog from "./playground/EventLog.vue";
 // types need this component's app to register their Vue components on.
 registerPlaygroundTypes();
 provideAiAssistantConfig(aiMockConfig);
+provideResultForms(LINKED_FORMS.map(({ id, name }) => ({ id, label: name })));
 
 type Tab = "designer" | "fill" | "chat" | "json";
 const TABS: { id: Tab; label: string; badge?: string }[] = [
@@ -89,6 +91,34 @@ watch(
   { immediate: true },
 );
 
+// The forms left through a `form` button, for `back` to return to
+const trail = ref<{ json: object; answers: Record<string, unknown> }[]>([]);
+const returned = ref<Record<string, unknown>>();
+
+function openForm(id: string, answers: Record<string, unknown>) {
+  const target = LINKED_FORMS.find((f) => f.id === id);
+  if (!target) return logEvent("sample", `no playground form "${id}"`);
+  trail.value.push({ json: json.value, answers });
+  returned.value = undefined;
+  json.value = structuredClone(target.json);
+  fillKey.value++;
+  logEvent("sample", `form button: opened "${target.name}"`);
+}
+
+function goBack() {
+  const step = trail.value.pop();
+  if (!step) return;
+  returned.value = step.answers;
+  json.value = step.json;
+  fillKey.value++;
+  logEvent("sample", "back to the previous form");
+}
+
+function restartFill() {
+  returned.value = undefined;
+  fillKey.value++;
+}
+
 function onSave(next: object | undefined) {
   if (!next) return;
   json.value = next;
@@ -96,9 +126,11 @@ function onSave(next: object | undefined) {
 }
 
 function loadSample(id: string) {
-  const sample = SAMPLES.find((s) => s.id === id);
+  const sample = [...SAMPLES, ...LINKED_FORMS].find((s) => s.id === id);
   if (!sample) return;
   json.value = structuredClone(sample.json);
+  trail.value = [];
+  returned.value = undefined;
   fillKey.value++;
   logEvent("sample", `loaded "${sample.name}"`);
 }
@@ -171,7 +203,7 @@ watch(sampleChoice, (id) => {
         aria-label="Load a sample survey"
       >
         <option value="">Load sample…</option>
-        <option v-for="s in SAMPLES" :key="s.id" :value="s.id">{{ s.name }}</option>
+        <option v-for="s in [...SAMPLES, ...LINKED_FORMS]" :key="s.id" :value="s.id">{{ s.name }}</option>
       </select>
 
       <div class="ms-auto flex flex-wrap items-center gap-3 text-xs">
@@ -231,7 +263,11 @@ watch(sampleChoice, (id) => {
           v-if="tab === 'fill'"
           :key="fillKey"
           :json="json"
-          @restart="fillKey++"
+          :answers="returned"
+          :can-go-back="trail.length > 0"
+          @form="openForm"
+          @back="goBack"
+          @restart="restartFill"
         />
         <ChatPanel
           v-if="tab === 'chat'"
