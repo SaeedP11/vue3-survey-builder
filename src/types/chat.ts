@@ -40,6 +40,8 @@ export interface SurveyChatOptions {
   autoAdvanceOnSelect?: boolean;
   allowEditPastAnswers?: boolean;
   persistKey?: string;
+  /** Start on an already finished survey, showing its answers. */
+  completed?: boolean;
 }
 
 export type ChatPlacement = "inline" | "bottom-bar" | "modal";
@@ -70,6 +72,11 @@ export interface SurveyChatProps {
   showProgress?: boolean;
   /** Keeps the answers in `localStorage` under this key, so a reload carries on where the user was. */
   persistKey?: string;
+  /**
+   * Opens a survey that was already finished: the model's answers as a conversation, then the result.
+   * `complete` is not emitted for it. Read once, when the chat is created.
+   */
+  completed?: boolean;
   direction?: "ltr" | "rtl";
 }
 

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `SurveyChat` has a `result` slot, drawn as the last message of a finished chat.
+- `completed` prop on `SurveyChat`: opens an already finished survey as its conversation and result.
+
+### Changed
+
+- The chat shows the result as a bot message, scrolled to its top.
+
 ## [3.25.0] - 2026-12-26
 
 ### Added

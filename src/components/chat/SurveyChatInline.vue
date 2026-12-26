@@ -13,6 +13,7 @@ withDefaults(
     allowSkip?: boolean;
     showProgress?: boolean;
     persistKey?: string;
+    completed?: boolean;
     direction?: "ltr" | "rtl";
   }>(),
   {
@@ -41,6 +42,7 @@ const emit = defineEmits<{
       :allow-skip="allowSkip"
       :show-progress="showProgress"
       :persist-key="persistKey"
+      :completed="completed"
       :direction="direction"
       @complete="(res) => emit('complete', res)"
       @answer="(name, val) => emit('answer', name, val)"
@@ -52,6 +54,9 @@ const emit = defineEmits<{
       </template>
       <template #header-actions>
         <slot name="header-actions" />
+      </template>
+      <template v-if="$slots.result" #result="slotProps">
+        <slot name="result" v-bind="slotProps" />
       </template>
     </SurveyChat>
   </div>

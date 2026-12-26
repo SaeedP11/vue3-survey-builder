@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from "vue";
+import { ref, computed, nextTick, onMounted, watch } from "vue";
 import { DefaultDarkPanelless, DefaultLightPanelless } from "survey-core/themes";
 // The survey's own Persian strings (buttons, errors); SurveyJS ships each language separately
 import "survey-core/i18n/persian";
@@ -27,6 +27,13 @@ const props = withDefaults(defineProps<SurveyChatProps>(), {
   allowEditPastAnswers: true,
   allowSkip: true,
 });
+
+defineSlots<{
+  header?: (props: { persona?: SurveyChatProps["persona"]; isTyping: boolean }) => unknown;
+  "header-actions"?: () => unknown;
+  /** The result of a finished survey, drawn as the chat's last message in place of the built-in one. */
+  result?: (props: { restart: () => void }) => unknown;
+}>();
 
 const emit = defineEmits<{
   complete: [result: Record<string, unknown>];
@@ -97,6 +104,7 @@ const {
     autoAdvanceOnSelect: props.autoAdvanceOnSelect,
     allowEditPastAnswers: props.allowEditPastAnswers,
     persistKey: props.persistKey,
+    completed: props.completed,
   },
   scrollContainerRef,
 );
@@ -180,14 +188,31 @@ function handleInlineSubmit(val: unknown) {
   });
 }
 
+// A chat that opens finished (`completed`) was completed before, and does not report it again
+let reopened = props.completed;
+
 // Watch completion to emit event
 watch(isCompleted, (completed) => {
-  if (completed) {
+  if (completed && !reopened) {
     emit("complete", survey.value.data);
   }
 });
 
+// The result is read from its top, and whatever is said after it must not push that out of sight
+const resultRef = ref<HTMLElement | null>(null);
+watch(
+  [resultRef, () => messages.value.length],
+  () =>
+    nextTick(() => {
+      const stream = scrollContainerRef.value;
+      if (!stream || !resultRef.value) return;
+      stream.scrollTop += resultRef.value.getBoundingClientRect().top - stream.getBoundingClientRect().top - 12;
+    }),
+  { flush: "post" },
+);
+
 function handleRestart() {
+  reopened = false;
   restartChat();
   emit("restart");
 }
@@ -362,15 +387,26 @@ onMounted(() => {
         <span>{{ errorMessage || t("invalidInput") }}</span>
       </div>
 
-      <!-- Survey Completion Result Template (if configured in survey) -->
-      <div v-if="isCompleted && (survey as any)?.resultTemplate" class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800">
-        <RenderResult
+      <!-- The result of a finished survey: the chat's last message -->
+      <div
+        v-if="isCompleted && ($slots.result || (survey as any)?.resultTemplate)"
+        ref="resultRef"
+        dir="ltr"
+        class="survey-chat-result flex items-start gap-2.5 has-[.survey-chat-result-body:empty]:hidden"
+      >
+        <div class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 mt-0.5">
+          <Bot class="w-3.5 h-3.5" />
+        </div>
+        <div
+          :dir="direction"
+          class="survey-chat-result-body flex-1 min-w-0 rounded-2xl rounded-tl-sm border border-slate-200 dark:border-slate-800 p-2 text-start shadow-xs"
+        ><slot name="result" :restart="handleRestart"><RenderResult
           :template-props="(survey as any).resultTemplate"
           :result="survey.data"
           :survey="survey"
           embedded
           @restart="handleRestart"
-        />
+        /></slot></div>
       </div>
     </div>
 

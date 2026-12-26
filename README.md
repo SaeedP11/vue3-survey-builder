@@ -337,6 +337,7 @@ such as DOMPurify before `v-html`.
 | `allowEditPastAnswers` | `true` | A pencil on past answers, which goes back to that question. |
 | `showProgress` | `false` | A bar with how many questions are done. |
 | `persistKey` | | Keeps the answers in `localStorage` under this key (and `<key>:passed`), so a reload carries on. Cleared on completion and restart. |
+| `completed` | `false` | Opens a survey that was already finished: its answers, then the result. `complete` is not emitted. The `result` slot replaces the built-in result. |
 
 #### 5. Survey Presentation Mode
 

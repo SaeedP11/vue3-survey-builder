@@ -467,3 +467,32 @@ describe("the designer's chat preview", () => {
     await vi.waitFor(() => expect(chat.text()).toContain("Your result"));
   });
 });
+
+describe("the result of a finished chat", () => {
+  const json = {
+    elements: [
+      { type: "text", name: "who", title: "Who?" },
+      { type: "text", name: "note", title: "Note?" },
+    ],
+  };
+
+  test("a reopened chat shows the answers and the host's result, without completing again", async () => {
+    const model = new Model(json);
+    model.data = { who: "Sara" };
+    const wrapper = mount(SurveyChat, {
+      props: { model, completed: true },
+      slots: { result: '<p class="host-result">Done</p>' },
+      global: { plugins: [createTestI18n()] },
+    });
+    await flush();
+
+    const stream = wrapper.find(".survey-chat-stream");
+    expect(stream.find(".host-result").exists()).toBe(true);
+    expect(stream.text()).toContain("Who?");
+    expect(stream.text()).toContain("Sara");
+    expect(stream.text()).toContain("Note?");
+    expect(wrapper.find(".survey-chat-bottom-bar").exists()).toBe(false);
+    expect(wrapper.emitted("complete")).toBeUndefined();
+    wrapper.unmount();
+  });
+});

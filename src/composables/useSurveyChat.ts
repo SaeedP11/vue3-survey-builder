@@ -77,6 +77,8 @@ export function useSurveyChat(
 
   // The questions a saved session had already gone through, in order; `start` replays them once
   let resumed: string[] = [];
+  // `completed` is how the chat opens; a restart asks everything again
+  let restarted = false;
   const store = options.persistKey ? browserStorage() : undefined;
   const dataKey = options.persistKey ?? "";
   const passedKey = `${dataKey}:passed`;
@@ -356,7 +358,11 @@ export function useSurveyChat(
     const greeting = chatConfig?.greeting || options.persona?.greeting;
     // `chatConfig.startButton` (`true` or a label) holds the first question until the user taps it
     const startButton = greeting ? chatConfig?.startButton : undefined;
-    if (resumed.length) {
+    if (options.completed && !restarted) {
+      if (greeting) addBotMessage(greeting);
+      for (const question of surveyModel.value.getAllQuestions(true)) showAnswered(question);
+      isCompleted.value = true;
+    } else if (resumed.length) {
       if (greeting) addBotMessage(greeting);
       replay(resumed);
       resumed = [];
@@ -381,11 +387,16 @@ export function useSurveyChat(
     for (const question of surveyModel.value.getAllQuestions(true)) {
       if (!names.includes(question.name)) return;
       if (!isDisplayOnly(question) && question.isEmpty() && question.isRequired) return;
-      addBotQuestion(question);
-      if (isDisplayOnly(question)) continue;
-      if (question.isEmpty()) addSkipped(question);
-      else addAnswer(question, question.value);
+      showAnswered(question);
     }
+  }
+
+  /** A question the chat is done with: its bubble, then the answer or that it was skipped. */
+  function showAnswered(question: Question): void {
+    addBotQuestion(question);
+    if (isDisplayOnly(question)) return;
+    if (question.isEmpty()) addSkipped(question);
+    else addAnswer(question, question.value);
   }
 
   function begin(): void {
@@ -395,6 +406,7 @@ export function useSurveyChat(
   }
 
   function restart(): void {
+    restarted = true;
     surveyModel.value.clear();
     clearProgress();
     start();
