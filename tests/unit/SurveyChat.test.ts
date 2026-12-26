@@ -496,3 +496,85 @@ describe("the result of a finished chat", () => {
     wrapper.unmount();
   });
 });
+
+describe("going on to another form", () => {
+  test("keeps the finished conversation and its result above the next form", async () => {
+    const model = new Model({ elements: [{ type: "text", name: "first", title: "First?" }] });
+    const wrapper = mount(SurveyChat, {
+      props: { model, persona: { typingSpeedMs: 0, greeting: "Hello" } },
+      slots: { result: '<p class="live-result">Done</p>' },
+      global: { plugins: [createTestI18n()] },
+    });
+    await flush();
+    await wrapper.find(".survey-chat-bottom-bar input, .survey-chat-bottom-bar textarea").setValue("one");
+    await wrapper.find(".survey-chat-bottom-bar form").trigger("submit");
+    await flush();
+    expect(wrapper.emitted("complete")).toHaveLength(1);
+
+    model.fromJSON({ elements: [{ type: "text", name: "second", title: "Second?" }] });
+    await (wrapper.vm as unknown as { continueWith: (o: object) => Promise<void> }).continueWith({
+      label: "Next form",
+      result: { template: { title: "Kept result" }, answers: { first: "one" } },
+    });
+    await flush();
+
+    const stream = wrapper.find(".survey-chat-stream");
+    const text = stream.text();
+    expect(text.indexOf("First?")).toBeLessThan(text.indexOf("Kept result"));
+    expect(text.indexOf("Kept result")).toBeLessThan(text.indexOf("Next form"));
+    expect(text.indexOf("Next form")).toBeLessThan(text.indexOf("Second?"));
+    expect(text.match(/Hello/g)).toHaveLength(1);
+    expect(stream.find(".survey-chat-past-result").attributes("inert")).toBeDefined();
+    expect(stream.find(".live-result").exists()).toBe(false);
+    wrapper.unmount();
+  });
+});
+
+describe("a number typed in the chat", () => {
+  test.each([
+    [{}, "any"],
+    [{ step: 0.5 }, "0.5"],
+  ])("may be a decimal unless the question sets a step (%o)", async (extra, step) => {
+    const model = new Model({ elements: [{ type: "text", inputType: "number", name: "fvc", ...extra }] });
+    const wrapper = mount(SurveyChat, {
+      props: { model, persona: { typingSpeedMs: 0 } },
+      global: { plugins: [createTestI18n()] },
+    });
+    await flush();
+    expect(wrapper.find(".survey-chat-bottom-bar input").attributes("step")).toBe(step);
+    wrapper.unmount();
+  });
+});
+
+describe("a calculated read-only question", () => {
+  test("is shown with its value instead of being asked", async () => {
+    const model = new Model({
+      elements: [
+        { type: "text", inputType: "number", name: "fev1" },
+        {
+          type: "text",
+          name: "ratio",
+          title: "Ratio",
+          readOnly: true,
+          isRequired: true,
+          setValueExpression: "{fev1} * 2",
+        },
+      ],
+    });
+    const wrapper = mount(SurveyChat, {
+      props: { model, persona: { typingSpeedMs: 0 } },
+      global: { plugins: [createTestI18n()] },
+    });
+    await flush();
+    await wrapper.find(".survey-chat-bottom-bar input").setValue("2");
+    await wrapper.find(".survey-chat-bottom-bar form").trigger("submit");
+    await flush();
+
+    expect(wrapper.find(".survey-chat-stream").text()).toContain("Ratio: 4");
+    expect(wrapper.find(".survey-chat-bottom-bar input").exists()).toBe(false);
+    await wrapper.find(".survey-chat-tray button").trigger("click");
+    await flush();
+    expect(wrapper.emitted("complete")?.[0]?.[0]).toMatchObject({ ratio: 4 });
+    wrapper.unmount();
+  });
+});

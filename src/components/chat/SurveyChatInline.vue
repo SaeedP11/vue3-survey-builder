@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { SurveyModel } from "survey-core";
-import type { ChatBotPersona } from "../../types/chat";
+import { ref } from "vue";
+import type { ChatBotPersona, ChatContinuation } from "../../types/chat";
 import SurveyChat from "./SurveyChat.vue";
 
 withDefaults(
@@ -29,11 +30,15 @@ const emit = defineEmits<{
   skip: [questionName: string];
   restart: [];
 }>();
+
+const chat = ref<InstanceType<typeof SurveyChat>>();
+defineExpose({ continueWith: (previous?: ChatContinuation) => chat.value?.continueWith(previous) });
 </script>
 
 <template>
   <div class="survey-chat-inline-wrapper w-full h-full min-h-[420px] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col font-fb">
     <SurveyChat
+      ref="chat"
       :json="json"
       :model="model"
       :persona="persona"

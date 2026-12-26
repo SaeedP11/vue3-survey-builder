@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `SurveyChat.continueWith()`: goes on to another form in the same conversation.
+
+### Fixed
+
+- The chat no longer asks for a read-only question, such as a calculated field: it shows its value.
+- A number typed in the chat may be a decimal; the question's `step` applies when set.
+
 ## [3.26.0] - 2026-12-26
 
 ### Added

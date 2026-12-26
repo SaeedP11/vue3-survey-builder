@@ -16,9 +16,10 @@ import { attachmentImagesOf, type AttachmentImageItem } from "../utils/registerA
 
 const escapeText = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
-/** A question that shows something and takes no answer: HTML, an image, an expression, a chart. */
-export const isDisplayOnly = (question: Question): boolean =>
-  (question as unknown as { hasInput?: boolean }).hasInput === false;
+const takesNoInput = (question: Question): boolean => (question as unknown as { hasInput?: boolean }).hasInput === false;
+
+/** A question the chat shows but does not ask: HTML, an image, an expression, a chart, or a read-only one. */
+export const isDisplayOnly = (question: Question): boolean => takesNoInput(question) || question.isReadOnly;
 
 /** The HTML of a question's bubble: its title, or what a display-only question shows. */
 function questionHtml(question: Question): string {
@@ -31,7 +32,10 @@ function questionHtml(question: Question): string {
     case "expression":
       return `${title}: ${escapeText(String(question.displayValue ?? ""))}`;
     default:
-      return title;
+      // A read-only question (a calculated field, say) is told, not asked
+      return question.isReadOnly && !takesNoInput(question) && !question.isEmpty()
+        ? `${title}: ${escapeText(String(question.displayValue ?? ""))}`
+        : title;
   }
 }
 
@@ -342,7 +346,14 @@ export function useSurveyChat(
     }
   }
 
-  function start(): void {
+  /** Starts over on another survey, or the same model holding another form; the caller keeps what was said. */
+  function next(): void {
+    restarted = true;
+    resumed = [];
+    start(false);
+  }
+
+  function start(withPersonaGreeting = true): void {
     turn++;
     isTyping.value = false;
     messages.value = [];
@@ -355,7 +366,7 @@ export function useSurveyChat(
     const chatConfig = (
       surveyModel.value as { chatConfig?: { greeting?: string; startButton?: boolean | string } | null }
     ).chatConfig;
-    const greeting = chatConfig?.greeting || options.persona?.greeting;
+    const greeting = chatConfig?.greeting || (withPersonaGreeting ? options.persona?.greeting : undefined);
     // `chatConfig.startButton` (`true` or a label) holds the first question until the user taps it
     const startButton = greeting ? chatConfig?.startButton : undefined;
     if (options.completed && !restarted) {
@@ -424,6 +435,7 @@ export function useSurveyChat(
     progress,
     begin,
     start,
+    next,
     restart,
     submitAnswer,
     skipQuestion,

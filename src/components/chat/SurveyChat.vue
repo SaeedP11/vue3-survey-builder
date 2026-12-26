@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, onMounted, watch } from "vue";
+import { ref, shallowRef, computed, nextTick, onMounted, watch } from "vue";
 import { DefaultDarkPanelless, DefaultLightPanelless } from "survey-core/themes";
 // The survey's own Persian strings (buttons, errors); SurveyJS ships each language separately
 import "survey-core/i18n/persian";
 import { ArrowRight, Send, Pencil, Bot, User, AlertCircle, RefreshCw, Info, CircleCheck, TriangleAlert, OctagonAlert } from "lucide-vue-next";
-import type { SurveyChatProps } from "../../types/chat";
+import type { ChatContinuation, ChatMessage, ChatPastResult, SurveyChatProps } from "../../types/chat";
 import { isDisplayOnly, useSurveyChat } from "../../composables/useSurveyChat";
 import { chatQuestionRegistry } from "./registry";
 import { registerBuiltInChatQuestions } from "./registerBuiltInQuestions";
 import ChatInputDate from "./questions/ChatInputDate.vue";
+import ChatInputContinue from "./questions/ChatInputContinue.vue";
 import AttachmentImages from "./AttachmentImages.vue";
 import AttachmentFiles from "./AttachmentFiles.vue";
 import RenderResult from "../RenderResult.vue";
@@ -81,6 +82,8 @@ const direction = computed(() => props.direction || localeDirection(locale.value
 
 const effectiveSurvey = computed(() => props.model || props.json || {});
 const scrollContainerRef = ref<HTMLElement | null>(null);
+// The survey being asked. It changes only on `continueWith`, never just because the prop did.
+const session = shallowRef(effectiveSurvey.value);
 
 const {
   survey,
@@ -93,12 +96,13 @@ const {
   progress,
   begin,
   start,
+  next,
   restart: restartChat,
   submitAnswer,
   skipQuestion,
   editAnswer,
 } = useSurveyChat(
-  effectiveSurvey.value,
+  session,
   {
     persona: props.persona,
     autoAdvanceOnSelect: props.autoAdvanceOnSelect,
@@ -117,9 +121,14 @@ if (!props.model) {
   });
 }
 
+// What was said before `continueWith`: earlier forms' messages, their results and the lines between
+type PastEntry = ChatMessage & { past: true; result?: ChatPastResult; divider?: string };
+const past = shallowRef<PastEntry[]>([]);
+const timeline = computed(() => [...past.value, ...(messages.value as (ChatMessage & Partial<PastEntry>)[])]);
+
 // A bot message is the form author's HTML, and a title can carry an answer (`{name}`): neither may run script
 const messageHtml = computed(() =>
-  messages.value.map((msg) => (msg.sender === "bot" ? sanitizeHtml(msg.text) : "")),
+  timeline.value.map((msg) => (msg.sender === "bot" ? sanitizeHtml(msg.text) : "")),
 );
 
 // Text input state for bottom input bar
@@ -141,13 +150,18 @@ const activeQuestionRegistration = computed(() => {
 });
 
 // The options tray: the question's registered input, shown in the footer
-const trayComponent = computed(
-  () => activeQuestionRegistration.value?.component ?? (isDateTimeQuestion(activeQuestion.value) ? ChatInputDate : undefined),
+// A read-only question only asks to carry on, whatever its type
+const readOnly = computed(() => !!activeQuestion.value?.isReadOnly);
+const trayComponent = computed(() =>
+  readOnly.value
+    ? ChatInputContinue
+    : (activeQuestionRegistration.value?.component ?? (isDateTimeQuestion(activeQuestion.value) ? ChatInputDate : undefined)),
 );
 // The composer is for typed answers only: text, comments and types without an input of their own
 const showComposer = computed(
   () =>
     !!activeQuestion.value &&
+    !readOnly.value &&
     !isDateTimeQuestion(activeQuestion.value) &&
     (!trayComponent.value || ["text", "comment"].includes(activeQuestion.value.getType())),
 );
@@ -210,6 +224,38 @@ watch(
     }),
   { flush: "post" },
 );
+
+/**
+ * Goes on to the form now in `model` (or `json`) below the conversation so far. Call it after that
+ * form is loaded; the finished one's messages stay, with `result` under them.
+ */
+async function continueWith(previous: ChatContinuation = {}) {
+  await nextTick();
+  const at = past.value.length;
+  const entry = (extra: Partial<PastEntry>, i: number): PastEntry => ({
+    id: `past-${at}-${i}`,
+    sender: "system",
+    timestamp: Date.now(),
+    text: "",
+    ...extra,
+    past: true,
+  });
+  past.value = [
+    ...past.value,
+    ...messages.value.map((msg, i) => entry({ ...msg, canEdit: false }, i)),
+    ...(previous.result ? [entry({ result: previous.result }, messages.value.length)] : []),
+    entry({ divider: previous.label ?? "" }, messages.value.length + 1),
+  ];
+  session.value = effectiveSurvey.value;
+  reopened = false;
+  next();
+  nextTick(() => {
+    const stream = scrollContainerRef.value;
+    if (stream) stream.scrollTop = stream.scrollHeight;
+  });
+}
+
+defineExpose({ continueWith });
 
 function handleRestart() {
   reopened = false;
@@ -302,10 +348,31 @@ onMounted(() => {
       ref="scrollContainerRef"
       class="survey-chat-stream flex-1 overflow-y-auto p-4 space-y-3.5 scroll-smooth"
     >
-      <template v-for="(msg, idx) in messages" :key="msg.id">
+      <template v-for="(msg, idx) in timeline" :key="msg.id">
+        <!-- Where the next form starts -->
+        <div
+          v-if="msg.divider !== undefined"
+          class="survey-chat-divider flex items-center gap-3 py-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400"
+          role="separator"
+        >
+          <span class="h-px flex-1 bg-slate-200 dark:bg-slate-700"></span>
+          <span v-if="msg.divider" dir="auto">{{ msg.divider }}</span>
+          <span class="h-px flex-1 bg-slate-200 dark:bg-slate-700"></span>
+        </div>
+
+        <!-- An earlier form's result, kept to read back: its buttons are off -->
+        <div v-else-if="msg.result" class="survey-chat-past-result opacity-80" inert>
+          <RenderResult
+            :template-props="msg.result.template"
+            :result="msg.result.answers"
+            :variables="msg.result.variables"
+            embedded
+          />
+        </div>
+
         <!-- Question hint (description) or option hint: a muted note, coloured by its tone, not a bubble -->
         <div
-          v-if="msg.sender === 'bot' && msg.hint"
+          v-else-if="msg.sender === 'bot' && msg.hint"
           class="flex items-start gap-1.5 w-fit max-w-[85%] text-[11px] leading-relaxed"
           :class="[
             msg.answerHint ? 'ml-auto -mt-2 pr-8.5' : 'pl-8.5 mr-auto',
@@ -353,7 +420,7 @@ onMounted(() => {
             type="button"
             class="p-1 text-slate-400 hover:text-blue-500 rounded-full transition-colors opacity-70 hover:opacity-100 cursor-pointer"
             :title="t('editAnswer')"
-            @click="editAnswer(idx)"
+            @click="editAnswer(idx - past.length)"
           >
             <Pencil class="w-3 h-3" />
           </button>
@@ -445,6 +512,7 @@ onMounted(() => {
           v-if="!useTextarea"
           v-model="textInputValue"
           :type="(activeQuestion as any)?.inputType || 'text'"
+          :step="(activeQuestion as any)?.step || 'any'"
           :placeholder="activeQuestion?.placeholder || t('typeYourAnswer')"
           class="flex-1 min-w-0 px-3.5 py-2 text-xs rounded-full bg-slate-100 dark:bg-slate-800 border-0 outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 transition-all"
           :dir="inputDirection"

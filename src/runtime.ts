@@ -78,6 +78,8 @@ export type {
   TemplateDefinition,
   ChatBotPersona,
   ChatMessage,
+  ChatContinuation,
+  ChatPastResult,
   SurveyChatOptions,
   ChatPlacement,
   ChatQuestionComponentProps,

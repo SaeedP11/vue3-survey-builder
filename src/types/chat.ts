@@ -1,3 +1,4 @@
+import type { SurveyResultProps } from ".";
 import type { Question, SurveyModel } from "survey-core";
 import type { Component } from "vue";
 import type { Tone } from "../utils/tones";
@@ -78,6 +79,22 @@ export interface SurveyChatProps {
    */
   completed?: boolean;
   direction?: "ltr" | "rtl";
+}
+
+/** A finished result kept in the conversation when the chat goes on to another form. */
+export interface ChatPastResult {
+  template: SurveyResultProps;
+  answers: Record<string, unknown>;
+  /** What the template's conditions could read besides the answers. */
+  variables?: Record<string, unknown>;
+}
+
+/** What `SurveyChat.continueWith` keeps above the next form's questions. */
+export interface ChatContinuation {
+  /** Names the next form on the line that separates it from what came before. */
+  label?: string;
+  /** The finished form's result; it stays in the conversation with its buttons turned off. */
+  result?: ChatPastResult;
 }
 
 /** The props of `ChatSurvey`, another name for `SurveyChat`. */
