@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.25.0] - 2026-12-26
+
 ### Added
 
 - The result editor's preview can be tried with a score or status level (`SurveyResult`'s
