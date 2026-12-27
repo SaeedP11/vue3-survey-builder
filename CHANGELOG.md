@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The chat's `persona.avatarUrl` shows beside the bot's messages and result too, not only in the header. It may also be an icon's name (`lucide:heart-pulse`), drawn by the `icon` given to `provideIconPicker`.
+
+### Fixed
+
+- An avatar image that fails to load gives way to the robot icon.
+
 ## [3.28.0] - 2026-12-27
 
 ### Added

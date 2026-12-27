@@ -33,6 +33,10 @@ export interface ChatMessage {
 
 export interface ChatBotPersona {
   name?: string;
+  /**
+   * The bot's picture, in the header and beside its messages: an image's address, or an icon's name
+   * (`lucide:heart-pulse`) for the `icon` the host gives to `provideIconPicker`. A robot stands in for either.
+   */
   avatarUrl?: string;
   greeting?: string;
   typingSpeedMs?: number;

@@ -7,6 +7,7 @@ import SurveyChat from "../../src/components/chat/SurveyChat.vue";
 import PersianDateTimePicker from "../../src/components/PersianDateTimePicker.vue";
 import ChatPreviewModal from "../../src/components/ChatPreviewModal.vue";
 import { useSurveyChat } from "../../src/composables/useSurveyChat.ts";
+import { ICON_PICKER_KEY } from "../../src/provider/iconPickerKey.ts";
 import { createTestI18n, flush, mountWithCreator, newCreator } from "./helpers.ts";
 
 /** Mounts the chat over `json` with no typing delay; the model is the host's unless `own` is false. */
@@ -633,5 +634,40 @@ describe("a calculated read-only question", () => {
     await flush();
     expect(wrapper.emitted("complete")?.[0]?.[0]).toMatchObject({ ratio: 4 });
     wrapper.unmount();
+  });
+});
+
+describe("the bot's avatar", () => {
+  const json = { elements: [{ type: "text", name: "a", title: "A?" }] };
+  const HostIcon = { props: ["name"], template: `<i class="host-icon">{{ name }}</i>` };
+  const mountWith = async (avatarUrl: string | undefined, icon?: object) => {
+    const wrapper = mount(SurveyChat, {
+      global: { plugins: [createTestI18n("en")], provide: icon ? { [ICON_PICKER_KEY as symbol]: { icon } } : {} },
+      props: { model: new Model(json), persona: { typingSpeedMs: 0, avatarUrl } },
+    });
+    await flush();
+    return wrapper;
+  };
+
+  test("an image shows in the header and beside messages, and gives way to the robot when it fails", async () => {
+    const wrapper = await mountWith("https://example.org/bot.png");
+    const images = wrapper.findAll(".survey-chat-avatar-bot img");
+    expect(images).toHaveLength(2);
+    expect(wrapper.find(".survey-chat-stream .survey-chat-avatar-bot img").attributes("src")).toBe("https://example.org/bot.png");
+    for (const image of images) await image.trigger("error");
+    expect(wrapper.find(".survey-chat-avatar-bot img").exists()).toBe(false);
+    expect(wrapper.findAll(".survey-chat-avatar-bot svg")).toHaveLength(2);
+  });
+
+  test("an icon's name is drawn by the host, never as an image", async () => {
+    const hosted = await mountWith("lucide:heart-pulse", HostIcon);
+    expect(hosted.findAll(".survey-chat-avatar-bot .host-icon").map((i) => i.text())).toEqual(["lucide:heart-pulse", "lucide:heart-pulse"]);
+    const alone = await mountWith("lucide:heart-pulse");
+    expect(alone.find(".survey-chat-avatar-bot img").exists()).toBe(false);
+    expect(alone.findAll(".survey-chat-avatar-bot svg")).toHaveLength(2);
+  });
+
+  test("the robot stands in when there is none", async () => {
+    expect((await mountWith(undefined, HostIcon)).findAll(".survey-chat-avatar-bot svg")).toHaveLength(2);
   });
 });

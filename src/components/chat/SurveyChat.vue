@@ -3,13 +3,14 @@ import { ref, shallowRef, computed, nextTick, onMounted, watch } from "vue";
 import { DefaultDarkPanelless, DefaultLightPanelless } from "survey-core/themes";
 // The survey's own Persian strings (buttons, errors); SurveyJS ships each language separately
 import "survey-core/i18n/persian";
-import { ArrowRight, Send, Pencil, Bot, User, AlertCircle, RefreshCw, Info, CircleCheck, TriangleAlert, OctagonAlert } from "lucide-vue-next";
+import { ArrowRight, Send, Pencil, User, AlertCircle, RefreshCw, Info, CircleCheck, TriangleAlert, OctagonAlert } from "lucide-vue-next";
 import type { ChatContinuation, ChatMessage, ChatPastResult, SurveyChatProps } from "../../types/chat";
 import { isDisplayOnly, useSurveyChat } from "../../composables/useSurveyChat";
 import { chatQuestionRegistry } from "./registry";
 import { registerBuiltInChatQuestions } from "./registerBuiltInQuestions";
 import ChatInputDate from "./questions/ChatInputDate.vue";
 import ChatInputContinue from "./questions/ChatInputContinue.vue";
+import ChatBotAvatar from "./ChatBotAvatar.vue";
 import AttachmentImages from "./AttachmentImages.vue";
 import AttachmentFiles from "./AttachmentFiles.vue";
 import RenderResult from "../RenderResult.vue";
@@ -279,18 +280,7 @@ onMounted(() => {
       <slot name="header" :persona="persona" :is-typing="isTyping">
         <div class="flex items-center gap-3">
           <div class="relative">
-            <img
-              v-if="persona?.avatarUrl"
-              :src="persona.avatarUrl"
-              :alt="persona?.name || 'Bot'"
-              class="w-8 h-8 rounded-full object-cover ring-2 ring-blue-500/20"
-            />
-            <div
-              v-else
-              class="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/60 text-blue-600 dark:text-blue-300 flex items-center justify-center font-semibold text-xs"
-            >
-              <Bot class="w-4 h-4" />
-            </div>
+            <ChatBotAvatar :avatar="persona?.avatarUrl" size="md" />
             <span class="absolute bottom-0 end-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white dark:border-slate-900 rounded-full"></span>
           </div>
 
@@ -409,9 +399,7 @@ onMounted(() => {
           dir="ltr"
           class="flex items-start gap-2.5 max-w-[85%] mr-auto"
         >
-          <div class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center text-[10px] shrink-0 mt-0.5">
-            <Bot class="w-3.5 h-3.5" />
-          </div>
+          <ChatBotAvatar :avatar="persona?.avatarUrl" class="mt-0.5" />
           <div dir="auto" class="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3.5 py-2.5 rounded-2xl rounded-tl-sm text-start min-w-0 text-xs leading-relaxed shadow-xs break-words">
             <div v-if="messageHtml[idx]" class="survey-chat-html" v-html="messageHtml[idx]"></div>
             <AttachmentImages v-if="msg.images?.length" :items="msg.images" :labelled="!!msg.files?.length" />
@@ -448,9 +436,7 @@ onMounted(() => {
 
       <!-- Typing Indicator Dots -->
       <div v-if="isTyping" dir="ltr" class="flex items-center gap-2 max-w-[85%] mr-auto">
-        <div class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 flex items-center justify-center shrink-0">
-          <Bot class="w-3.5 h-3.5" />
-        </div>
+        <ChatBotAvatar :avatar="persona?.avatarUrl" />
         <div class="bg-slate-100 dark:bg-slate-800 px-3 py-2 rounded-2xl rounded-tl-sm flex items-center gap-1 shadow-xs">
           <span class="w-1.5 h-1.5 bg-slate-400 dark:bg-slate-500 rounded-full animate-bounce"></span>
           <span class="w-1.5 h-1.5 bg-slate-400 dark:bg-slate-500 rounded-full animate-bounce [animation-delay:0.2s]"></span>
@@ -471,9 +457,7 @@ onMounted(() => {
         dir="ltr"
         class="survey-chat-result flex items-start gap-2.5 has-[.survey-chat-result-body:empty]:hidden"
       >
-        <div class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 mt-0.5">
-          <Bot class="w-3.5 h-3.5" />
-        </div>
+        <ChatBotAvatar :avatar="persona?.avatarUrl" class="mt-0.5" />
         <div
           :dir="direction"
           class="survey-chat-result-body flex-1 min-w-0 rounded-2xl rounded-tl-sm border border-slate-200 dark:border-slate-800 p-2 text-start shadow-xs"

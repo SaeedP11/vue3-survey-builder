@@ -264,6 +264,8 @@ Run any survey schema as a mobile-responsive, conversational chat flow. Availabl
 
 The bot opens with a greeting: set it for one survey in its JSON (`"chatConfig": { "greeting": "..." }`), which wins over the `persona.greeting` the host passes. Add `"startButton": true` (or a label, `"startButton": "Begin"`) beside it and the bot waits for a tap on a Start button before asking the first question.
 
+`persona.avatarUrl` is the bot's picture, shown in the header and beside its messages: an image's address, or an icon's name (`lucide:heart-pulse`) when the host gives `provideIconPicker` an `icon` to draw it with. A robot icon stands in when there is none or the image fails to load.
+
 #### 1. Embedded / Inline Chat Form
 
 Embed directly inside a support page, contact card, or article:
