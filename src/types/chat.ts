@@ -15,6 +15,8 @@ export interface ChatMessage {
   hint?: boolean;
   /** A hint of the option the user picked: shown under their answer bubble. */
   answerHint?: boolean;
+  /** The message is the title (`text`) of the survey page with this name, shown where its questions start. */
+  pageName?: string;
   /** The colour of a hint note; absent for the default look. */
   tone?: Tone | "";
   /** The question's attachment image, shown in its bubble: what to load it from, in order */

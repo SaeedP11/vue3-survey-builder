@@ -171,6 +171,63 @@ test("showProgress counts the questions done, not those that only show something
   expect((await setup(json)).wrapper.find(".survey-chat-progress").exists()).toBe(false);
 });
 
+describe("page titles", () => {
+  const ask = (name: string) => ({ type: "radiogroup", name, title: `${name}?`, isRequired: true, choices: ["Yes", "No"] });
+  const PAGES = [
+    { name: "p1", title: "History", elements: [ask("cough"), ask("sputum")] },
+    { name: "p2", title: "Examination", elements: [ask("cyanosis")] },
+  ];
+  type Wrapper = Awaited<ReturnType<typeof setup>>["wrapper"];
+  const titles = (wrapper: Wrapper) => wrapper.findAll(".survey-chat-page-title").map((el) => el.text());
+
+  test("each page's title comes once, before its first question", async () => {
+    const { wrapper, stream, click } = await setup({ pages: PAGES });
+    expect(titles(wrapper)).toEqual(["History"]);
+    await click("Yes");
+    expect(titles(wrapper)).toEqual(["History"]);
+    await click("Yes");
+    expect(titles(wrapper)).toEqual(["History", "Examination"]);
+    expect(stream().indexOf("sputum?")).toBeLessThan(stream().indexOf("Examination"));
+    expect(stream().indexOf("Examination")).toBeLessThan(stream().indexOf("cyanosis?"));
+  });
+
+  test("editing an answer neither repeats nor loses a title", async () => {
+    const chat = useSurveyChat(new Model({ pages: PAGES }), { persona: { typingSpeedMs: 0 } });
+    const pages = () => chat.messages.value.flatMap((m) => m.pageName ?? []);
+    const answer = async () => {
+      await chat.submitAnswer(chat.activeQuestion.value!, "Yes");
+      await flush();
+    };
+    const edit = async (name: string) => {
+      chat.editAnswer(chat.messages.value.findIndex((m) => m.sender === "user" && m.questionName === name));
+      await flush();
+    };
+    chat.start();
+    await flush();
+    await answer();
+    await edit("cough");
+    expect(pages()).toEqual(["p1"]);
+    await answer();
+    await answer();
+    expect(pages()).toEqual(["p1", "p2"]);
+    await edit("sputum");
+    expect(pages()).toEqual(["p1"]);
+    await answer();
+    expect(pages()).toEqual(["p1", "p2"]);
+  });
+
+  test("a single page, an untitled one and showPageTitles: false show none", async () => {
+    expect(titles((await setup({ pages: [PAGES[0]] })).wrapper)).toEqual([]);
+    expect(titles((await setup({ pages: [{ ...PAGES[0], title: "" }, PAGES[1]] })).wrapper)).toEqual([]);
+    expect(titles((await setup({ showPageTitles: false, pages: PAGES })).wrapper)).toEqual([]);
+  });
+
+  test("a title cannot run script", async () => {
+    const { wrapper } = await setup({ pages: [{ ...PAGES[0], title: "Hi <img src=x onerror=alert(1)>" }, PAGES[1]] });
+    expect(wrapper.get(".survey-chat-page-title").html()).not.toContain("onerror");
+  });
+});
+
 describe("skipping", () => {
   const optional = { type: "radiogroup", name: "color", title: "Colour?", choices: ["Red"] };
 

@@ -370,6 +370,16 @@ onMounted(() => {
           />
         </div>
 
+        <!-- A page of the survey starts: its title -->
+        <div
+          v-else-if="msg.pageName"
+          class="survey-chat-page-title flex items-center gap-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200"
+        >
+          <span class="h-px flex-1 bg-slate-200 dark:bg-slate-700" aria-hidden="true"></span>
+          <h4 dir="auto" class="survey-chat-html m-0 min-w-0 text-center break-words" v-html="messageHtml[idx]"></h4>
+          <span class="h-px flex-1 bg-slate-200 dark:bg-slate-700" aria-hidden="true"></span>
+        </div>
+
         <!-- Question hint (description) or option hint: a muted note, coloured by its tone, not a bubble -->
         <div
           v-else-if="msg.sender === 'bot' && msg.hint"

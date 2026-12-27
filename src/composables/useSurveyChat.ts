@@ -160,7 +160,23 @@ export function useSurveyChat(
     return true;
   }
 
+  /** The title of the question's page, once, where a survey of several pages goes on to it. */
+  function addPageTitle(question: Question): void {
+    const survey = surveyModel.value;
+    const page = survey.pages.find((p) => p === question.page);
+    if (!page?.title || !survey.showPageTitles || survey.visiblePageCount < 2) return;
+    if (messages.value.filter((m) => m.pageName).at(-1)?.pageName === page.name) return;
+    messages.value.push({
+      id: `bot-page-${page.name}-${Date.now()}`,
+      sender: "bot",
+      timestamp: Date.now(),
+      text: page.locTitle.renderedHtml || page.title,
+      pageName: page.name,
+    });
+  }
+
   function addBotQuestion(question: Question): void {
+    addPageTitle(question);
     const questionDescription = question.locDescription?.renderedHtml || question.description;
 
     messages.value.push({

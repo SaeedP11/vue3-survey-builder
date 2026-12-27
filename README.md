@@ -325,6 +325,7 @@ such as DOMPurify before `v-html`.
 
 - Choices (with an "Other" text), yes/no, rating, ranking, image picker, matrix, file and signature questions have an input made for the chat. Date and time questions show the Jalali calendar.
 - Tables, dynamic panels and multiple text (`matrixdropdown`, `matrixdynamic`, `paneldynamic`, `multipletext`) and the async dropdown are drawn by SurveyJS inside the chat, with a Confirm button.
+- In a survey of several pages, each page's title is shown where the page starts; `"showPageTitles": false` in the survey's JSON turns it off. In `messages` it is a bot message with a `pageName`.
 - `html`, `image` and `expression` questions and charts are read in the chat; Continue moves on, and they add nothing to the answers.
 - Register an input for a type of your own in `chatQuestionRegistry`; without one it gets a text box.
 
