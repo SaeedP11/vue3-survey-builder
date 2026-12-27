@@ -4,6 +4,7 @@ import type { ItemValue, QuestionDropdownModel } from "survey-core";
 import useLocalI18n from "../../../composables/useLocalI18n";
 import useOtherChoice from "../../../composables/useOtherChoice";
 import { chat } from "../../../locales/index";
+import { optionDescription } from "../../../utils/registerOptionDescriptions";
 import ChatOtherInput from "./ChatOtherInput.vue";
 
 const props = defineProps<{
@@ -64,7 +65,14 @@ function confirmOther() {
         :class="selectedValue === item.value ? 'bg-blue-50 dark:bg-slate-700 font-semibold text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-300'"
         @click="selectChoice(item)"
       >
-        <span dir="auto" class="text-center">{{ item.text }}</span>
+        <span class="flex min-w-0 flex-col gap-0.5 text-center">
+          <span dir="auto">{{ item.text }}</span>
+          <span
+            v-if="optionDescription(item)"
+            dir="auto"
+            class="text-xs leading-relaxed font-normal whitespace-pre-line text-slate-600 dark:text-slate-300"
+          >{{ optionDescription(item)?.text }}</span>
+        </span>
       </button>
       <div v-if="filteredChoices.length === 0" class="p-3 text-xs text-center text-slate-400">
         {{ t("noOptionsFound") }}

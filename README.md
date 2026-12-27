@@ -205,6 +205,29 @@ changes. In chat mode they follow the answer as muted notes. A hint is plain
 text and is not translated: a survey in several languages keeps one hint per
 choice.
 
+### Option descriptions
+
+Where a hint shows after an option is picked, a `description` shows with the
+option from the start, so it can be read before choosing:
+
+```json
+{
+  "type": "checkbox",
+  "name": "diagnoses",
+  "choices": [
+    { "value": "asthma", "text": "Asthma", "description": "Starts before 35, symptoms come and go" },
+    { "value": "tb", "text": "Tuberculosis", "description": { "text": "Contact with a patient", "tone": "warning" } }
+  ]
+}
+```
+
+One described option is enough for a radio group or checkbox question to draw
+all of its options as cards, in classic and chat mode; `colCount` sets how many
+stand side by side in classic mode. A description is plain text (line breaks
+kept), may be a localized string, and takes a tone as below. The designer edits
+it in each choice's panel. Dropdowns and tag boxes show descriptions in chat
+mode only.
+
 ### Description and hint colours
 
 A question's description and an option's hint can take a colour with a tone:

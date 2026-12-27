@@ -4,6 +4,8 @@ import type { ItemValue, QuestionRadiogroupModel } from "survey-core";
 import useLocalI18n from "../../../composables/useLocalI18n";
 import useOtherChoice from "../../../composables/useOtherChoice";
 import { chat } from "../../../locales/index";
+import { hasOptionDescriptions } from "../../../utils/registerOptionDescriptions";
+import ChatOptionCards from "./ChatOptionCards.vue";
 import ChatOtherInput from "./ChatOtherInput.vue";
 
 const props = defineProps<{
@@ -30,7 +32,12 @@ function confirmOther() {
 
 <template>
   <div class="flex flex-col gap-3 pt-2">
-    <div class="flex flex-wrap justify-center gap-2.5" role="group">
+    <ChatOptionCards
+      v-if="hasOptionDescriptions(question.visibleChoices)"
+      :choices="question.visibleChoices"
+      @pick="choose"
+    />
+    <div v-else class="flex flex-wrap justify-center gap-2.5" role="group">
       <button
         v-for="item in question.visibleChoices"
         :key="String(item.value)"

@@ -10,6 +10,7 @@ import RenderResult from "./components/RenderResult.vue";
 import SurveyResult from "./components/templates/SurveyResult.vue";
 import registerChartQuestion from "./utils/registerChartQuestion";
 import registerOptionHints from "./utils/registerOptionHints";
+import registerOptionDescriptions from "./utils/registerOptionDescriptions";
 import registerDescriptionTones from "./utils/registerDescriptionTones";
 import registerAttachments from "./utils/registerAttachments";
 import registerAttachmentsEditor from "./utils/attachmentsEditor";
@@ -31,6 +32,7 @@ const ChatSurvey = SurveyChat;
 // and every survey rendered with this library know it from import
 registerChartQuestion();
 registerOptionHints();
+registerOptionDescriptions();
 registerDescriptionTones();
 registerAttachments();
 registerAttachmentsEditor();

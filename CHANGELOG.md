@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The chat shows a page's title where the page starts, in surveys of more than one page. `showPageTitles: false` turns it off.
+- An option can have a `description`, shown before it is picked (a `hint` shows after). Radio groups and checkboxes with one draw their options as cards, in classic and chat mode.
 
 ## [3.27.0] - 2026-12-26
 

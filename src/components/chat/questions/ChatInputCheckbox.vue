@@ -5,6 +5,8 @@ import { Check } from "lucide-vue-next";
 import useLocalI18n from "../../../composables/useLocalI18n";
 import useOtherChoice from "../../../composables/useOtherChoice";
 import { chat } from "../../../locales/index";
+import { hasOptionDescriptions } from "../../../utils/registerOptionDescriptions";
+import ChatOptionCards from "./ChatOptionCards.vue";
 import ChatOtherInput from "./ChatOtherInput.vue";
 
 const props = defineProps<{
@@ -37,6 +39,8 @@ function toggle(val: unknown) {
   }
 }
 
+const asCards = computed(() => hasOptionDescriptions(props.question.visibleChoices));
+
 const { otherText, setOther } = useOtherChoice(props.question);
 const typingOther = computed(
   () => props.question.showOtherItem && selected.value.includes(props.question.otherItem.value),
@@ -50,7 +54,13 @@ function confirm() {
 
 <template>
   <div class="flex flex-col gap-3 pt-2">
-    <div class="flex flex-wrap justify-center gap-2.5">
+    <ChatOptionCards
+      v-if="asCards"
+      :choices="question.visibleChoices"
+      :selected="selected"
+      @pick="toggle($event.value)"
+    />
+    <div v-else class="flex flex-wrap justify-center gap-2.5">
       <button
         v-for="item in question.visibleChoices"
         :key="String(item.value)"
@@ -70,7 +80,8 @@ function confirm() {
 
     <ChatOtherInput v-if="typingOther" v-model="otherText" @confirm="confirm" />
 
-    <div>
+    <!-- Cards are tall: Confirm stays in reach while they scroll -->
+    <div :class="asCards && 'sticky -bottom-1 bg-white pt-1 pb-2 dark:bg-slate-900'">
       <button
         type="button"
         :disabled="(selected.length === 0 && question.isRequired) || (typingOther && !otherText.trim())"

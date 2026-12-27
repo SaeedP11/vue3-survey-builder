@@ -10,6 +10,7 @@
  */
 import registerChartQuestion from "./utils/registerChartQuestion";
 import registerOptionHints from "./utils/registerOptionHints";
+import registerOptionDescriptions from "./utils/registerOptionDescriptions";
 import registerDescriptionTones from "./utils/registerDescriptionTones";
 import registerAttachments from "./utils/registerAttachments";
 import { patchSurveyComponents } from "./utils/patchSurveyComponents";
@@ -30,6 +31,7 @@ const ChatSurvey = SurveyChat;
 
 registerChartQuestion();
 registerOptionHints();
+registerOptionDescriptions();
 registerDescriptionTones();
 registerAttachments();
 patchSurveyComponents();
