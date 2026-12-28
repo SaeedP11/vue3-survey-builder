@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The designer keeps the host's submission rules (`notifications`, `diagnoses` and `diagnosisRules` in the survey JSON). It dropped them on the first edit, so a host that read them back lost every rule.
+
 ## [3.29.0] - 2026-12-27
 
 ### Added

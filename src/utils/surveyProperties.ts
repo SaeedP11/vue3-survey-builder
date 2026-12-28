@@ -49,3 +49,16 @@ Serializer.addProperty("survey", {
   category: "general",
   isSerializable: true,
 });
+
+// The host's rules, evaluated when the form is submitted: patient notices and
+// clinical alerts (`notifications`), and diagnoses (`diagnoses`, once saved as
+// `diagnosisRules`). The host edits them outside the designer, which only has to
+// keep them: SurveyJS drops a property it does not know from the JSON it saves.
+for (const name of ["notifications", "diagnoses", "diagnosisRules"]) {
+  Serializer.addProperty("survey", {
+    name,
+    default: null,
+    isSerializable: true,
+    visible: false,
+  });
+}
